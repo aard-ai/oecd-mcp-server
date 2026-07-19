@@ -90,9 +90,12 @@ export class OecdDataService {
       throw new Error(`Invalid dimension key format: key contains disallowed characters`);
     }
 
-    // URL-encode `@` in the combined flowId
-    const encodedFlowId = `${parts.dsdId}%40${parts.dfId}`;
-    let url = `${this.baseUrl}/data/${parts.agencyId},${encodedFlowId}/${key}?dimensionAtObservation=AllDimensions`;
+    // TNSO/ABS dataflow ids are plain (no embedded DSD@DF), so the data path uses
+    // the raw dataflow id scoped by agency: /data/{agency},{dfId}/{key}. (OECD's
+    // combined `{dsd}%40{df}` form 404s here — TNSO ids like DF_01DI_IND_AGING are
+    // registered directly.) The agency prefix disambiguates the multi-agency TNSO
+    // node (TNSO + IAEG-SDGs) that both host distinct dataflow ids.
+    let url = `${this.baseUrl}/data/${parts.agencyId},${parts.dfId}/${key}?dimensionAtObservation=AllDimensions`;
     if (startPeriod) url += `&startPeriod=${encodeURIComponent(startPeriod)}`;
     if (endPeriod) url += `&endPeriod=${encodeURIComponent(endPeriod)}`;
 
