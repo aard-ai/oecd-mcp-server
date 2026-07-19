@@ -90,9 +90,11 @@ export class OecdDataService {
       throw new Error(`Invalid dimension key format: key contains disallowed characters`);
     }
 
-    // URL-encode `@` in the combined flowId
-    const encodedFlowId = `${parts.dsdId}%40${parts.dfId}`;
-    let url = `${this.baseUrl}/data/${parts.agencyId},${encodedFlowId}/${key}?dimensionAtObservation=AllDimensions`;
+    // ABS (and other plain-id .Stat Suite nodes) expose observations at
+    // /data/{dfId}/{key}. The OECD-only `{agency},{dsd}%40{df}` form 404s here
+    // because ABS dataflow ids are plain (no embedded `DSD@DF`), so use the raw
+    // dataflow id parsed from the flow_ref.
+    let url = `${this.baseUrl}/data/${parts.dfId}/${key}?dimensionAtObservation=AllDimensions`;
     if (startPeriod) url += `&startPeriod=${encodeURIComponent(startPeriod)}`;
     if (endPeriod) url += `&endPeriod=${encodeURIComponent(endPeriod)}`;
 
@@ -106,7 +108,7 @@ export class OecdDataService {
     // Handle known OECD error shapes (plain text bodies)
     if (status === 404) {
       if (body.includes('NoResultsFound') || body.includes('no result')) {
-        return { rows: [], rowCount: 0, source: 'OECD' };
+        return { rows: [], rowCount: 0, source: 'ABS' };
       }
       throw notFound(`Dataflow not found: ${flowRef}`, { flowRef, status });
     }
@@ -148,7 +150,7 @@ function decodeObservations(data: unknown): OecdDataResult {
   const structures = (dataRoot?.structures ?? []) as Array<Record<string, unknown>>;
 
   if (!dataSets.length || !structures.length) {
-    return { rows: [], rowCount: 0, source: 'OECD' };
+    return { rows: [], rowCount: 0, source: 'ABS' };
   }
 
   // Safe: length checks above guarantee both arrays have at least one element
@@ -178,7 +180,7 @@ function decodeObservations(data: unknown): OecdDataResult {
 
   for (const [key, obsValues] of Object.entries(observations)) {
     const indices = key.split(':').map(Number);
-    const row: DecodedRow = { value: null, source: 'OECD' };
+    const row: DecodedRow = { value: null, source: 'ABS' };
 
     const numVal = (obsValues as Array<unknown>)[0];
     row.value = typeof numVal === 'number' ? numVal : null;
@@ -197,5 +199,5 @@ function decodeObservations(data: unknown): OecdDataResult {
     rows.push(row);
   }
 
-  return { rows, rowCount: rows.length, source: 'OECD' };
+  return { rows, rowCount: rows.length, source: 'ABS' };
 }

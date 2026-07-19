@@ -61,7 +61,7 @@ export const oecdSearchDatasets = tool('oecd_search_datasets', {
       .number()
       .describe('Number of results returned (may be less than total_matches).'),
     total_matches: z.number().describe('Total dataflows matching the query before applying limit.'),
-    source: z.literal('OECD').describe('Data source attribution — always "OECD".'),
+    source: z.literal('ABS').describe('Data source attribution — always "ABS".'),
   }),
   enrichment: {
     totalCount: z
@@ -147,7 +147,7 @@ export const oecdSearchDatasets = tool('oecd_search_datasets', {
       })),
       result_count: limited.length,
       total_matches: matches.length,
-      source: 'OECD' as const,
+      source: 'ABS' as const,
     };
   },
 

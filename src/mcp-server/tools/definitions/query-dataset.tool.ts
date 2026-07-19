@@ -103,7 +103,7 @@ export const oecdQueryDataset = tool('oecd_query_dataset', {
         'True when the result exceeded the inline preview and was staged on DataCanvas. ' +
           'Use oecd_dataframe_query with the canvas_id for analytics over the full set.',
       ),
-    source: z.literal('OECD').describe('Data source attribution — always "OECD".'),
+    source: z.literal('ABS').describe('Data source attribution — always "ABS".'),
   }),
   errors: [
     {
@@ -224,7 +224,7 @@ export const oecdQueryDataset = tool('oecd_query_dataset', {
           canvas_id: instance.canvasId,
           table_name: result.handle.tableName,
           truncated: true,
-          source: 'OECD' as const,
+          source: 'ABS' as const,
         };
       }
     }
@@ -237,7 +237,7 @@ export const oecdQueryDataset = tool('oecd_query_dataset', {
       query_key: input.key,
       query_start_period: input.start_period,
       query_end_period: input.end_period,
-      source: 'OECD' as const,
+      source: 'ABS' as const,
     };
   },
 

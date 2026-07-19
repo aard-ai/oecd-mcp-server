@@ -56,7 +56,7 @@ export const oecdGetDimensionValues = tool('oecd_get_dimension_values', {
         'Present when the dimension has no associated codelist — explains that the dimension ' +
           'accepts dynamic or free-form values rather than a fixed enumerated set.',
       ),
-    source: z.literal('OECD').describe('Data source attribution — always "OECD".'),
+    source: z.literal('ABS').describe('Data source attribution — always "ABS".'),
   }),
   errors: [
     {
@@ -126,7 +126,7 @@ export const oecdGetDimensionValues = tool('oecd_get_dimension_values', {
         notice:
           'This dimension has no fixed codelist — it accepts dynamic or free-form values. ' +
           'Inspect actual data observations with oecd_query_dataset to discover valid values.',
-        source: 'OECD' as const,
+        source: 'ABS' as const,
       };
     }
 
@@ -152,7 +152,7 @@ export const oecdGetDimensionValues = tool('oecd_get_dimension_values', {
       dimension_id: input.dimension_id,
       codes: codes.map((c) => ({ id: c.id, name: c.name })),
       code_count: codes.length,
-      source: 'OECD' as const,
+      source: 'ABS' as const,
     };
   },
 

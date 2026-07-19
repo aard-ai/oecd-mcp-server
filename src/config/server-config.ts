@@ -9,8 +9,8 @@ import { parseEnvConfig } from '@cyanheads/mcp-ts-core/config';
 const ServerConfigSchema = z.object({
   baseUrl: z
     .string()
-    .default('https://sdmx.oecd.org/public/rest')
-    .describe('OECD SDMX REST API base URL'),
+    .default('https://data.api.abs.gov.au/rest')
+    .describe('ABS SDMX REST API base URL'),
   timeoutMs: z.coerce.number().default(30_000).describe('Per-request timeout in milliseconds'),
 });
 

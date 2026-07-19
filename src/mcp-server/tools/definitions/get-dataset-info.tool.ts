@@ -70,7 +70,7 @@ export const oecdGetDatasetInfo = tool('oecd_get_dataset_info', {
     non_production: z
       .boolean()
       .describe('True if OECD flagged this dataflow as experimental or deprecated.'),
-    source: z.literal('OECD').describe('Data source attribution — always "OECD".'),
+    source: z.literal('ABS').describe('Data source attribution — always "ABS".'),
   }),
   errors: [
     {
@@ -146,7 +146,7 @@ export const oecdGetDatasetInfo = tool('oecd_get_dataset_info', {
         : undefined,
       key_example: keyExample,
       non_production: dsd.nonProduction,
-      source: 'OECD' as const,
+      source: 'ABS' as const,
     };
   },
 

@@ -31,7 +31,7 @@ export const oecdListAgencies = tool('oecd_list_agencies', {
       .describe('Agencies and their dataflow counts, sorted descending by count.'),
     total_agencies: z.number().describe('Total number of distinct agencies.'),
     total_dataflows: z.number().describe('Total number of dataflows across all agencies.'),
-    source: z.literal('OECD').describe('Data source attribution — always "OECD".'),
+    source: z.literal('ABS').describe('Data source attribution — always "ABS".'),
   }),
   errors: [
     {
@@ -76,7 +76,7 @@ export const oecdListAgencies = tool('oecd_list_agencies', {
       agencies,
       total_agencies: agencies.length,
       total_dataflows: dataflows.length,
-      source: 'OECD' as const,
+      source: 'ABS' as const,
     };
   },
 

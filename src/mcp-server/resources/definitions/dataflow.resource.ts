@@ -60,7 +60,7 @@ export const oecdDataflowResource = resource('oecd://dataflow/{agency_id}/{flow_
     non_production: z
       .boolean()
       .describe('True if OECD flagged this dataflow as experimental or deprecated.'),
-    source: z.literal('OECD').describe('Data source attribution — always "OECD".'),
+    source: z.literal('ABS').describe('Data source attribution — always "ABS".'),
   }),
 
   async handler(params, ctx) {
@@ -111,7 +111,7 @@ export const oecdDataflowResource = resource('oecd://dataflow/{agency_id}/{flow_
         : undefined,
       key_example: keyExample,
       non_production: dsd.nonProduction,
-      source: 'OECD' as const,
+      source: 'ABS' as const,
     };
   },
 });

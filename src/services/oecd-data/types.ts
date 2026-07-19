@@ -5,8 +5,8 @@
 
 /** A decoded observation row — all dimension values resolved to human-readable labels. */
 export interface DecodedRow {
-  /** OECD attribution — always "OECD". */
-  source: 'OECD';
+  /** Source attribution — always "ABS". */
+  source: 'ABS';
   /** Numeric observation value (null when not present). */
   value: number | null;
   /** Key-value pairs for each dimension, e.g. `{ REF_AREA: "USA", MEASURE: "B1GQ" }`. */
@@ -17,5 +17,5 @@ export interface DecodedRow {
 export interface OecdDataResult {
   rowCount: number;
   rows: DecodedRow[];
-  source: 'OECD';
+  source: 'ABS';
 }
