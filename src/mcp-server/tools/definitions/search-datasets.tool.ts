@@ -64,8 +64,18 @@ export const oecdSearchDatasets = tool('oecd_search_datasets', {
     source: z.literal('ABS').describe('Data source attribution — always "ABS".'),
   }),
   enrichment: {
+    // .optional() is load-bearing. The handler only calls ctx.enrich.total()
+    // when the limit actually capped the list; declared required, every search
+    // that returns FEWER matches than the limit fails output validation with
+    // "Invalid input: expected number, received undefined at totalCount" and
+    // the tool call returns an error instead of the results it already found.
+    // Against ABS that was 623 of 734 search calls across the existing 42-run
+    // block - the common case, not an edge case, since most queries match
+    // fewer flows than the default limit. Not ABS-specific: the same fires on
+    // any endpoint whenever a search is not capped.
     totalCount: z
       .number()
+      .optional()
       .describe('Total dataflows matching the query, disclosed when the limit capped the list.'),
   },
   errors: [
