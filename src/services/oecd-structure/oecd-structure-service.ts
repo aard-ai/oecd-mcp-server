@@ -27,21 +27,34 @@ const ACCEPT_LANGUAGE = 'en';
  */
 const SDMX_ID_SAFE = /^[A-Za-z0-9._-]+$/;
 
-/** Parse the `{agencyID},{dsd_id}@{df_id}` flow ref into its parts. */
+/**
+ * Parse a flow ref into its parts.
+ *
+ * Two forms are accepted:
+ * - `{agencyID},{dataflow_id}` — the ABS form. ABS dataflow ids are plain
+ *   (`CPI`, `ABS_ANNUAL_ERP_LGA2016`) and the DSD id always equals the
+ *   dataflow id, so both fields resolve to the same value.
+ * - `{agencyID},{dsd_id}@{df_id}` — the OECD form, where the dataflow id
+ *   literally embeds `DSD_x@DF_y`. Still accepted so refs minted against an
+ *   OECD-shaped endpoint keep working.
+ *
+ * Returns null when the ref is unparseable or contains characters that could
+ * alter URL path structure.
+ */
 export function parseFlowRef(flowRef: string): {
   agencyId: string;
   dsdId: string;
   dfId: string;
 } | null {
-  // Expected: OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I
+  // Expected: ABS,CPI (ABS) or OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I (OECD)
   const commaIdx = flowRef.indexOf(',');
   if (commaIdx < 0) return null;
   const agencyId = flowRef.slice(0, commaIdx);
-  const rest = flowRef.slice(commaIdx + 1); // DSD_NAAG@DF_NAAG_I
+  const rest = flowRef.slice(commaIdx + 1); // CPI | DSD_NAAG@DF_NAAG_I
   const atIdx = rest.indexOf('@');
-  if (atIdx < 0) return null;
-  const dsdId = rest.slice(0, atIdx);
-  const dfId = rest.slice(atIdx + 1);
+  // No `@` — plain dataflow id, so the DSD and dataflow ids coincide.
+  const dsdId = atIdx < 0 ? rest : rest.slice(0, atIdx);
+  const dfId = atIdx < 0 ? rest : rest.slice(atIdx + 1);
   if (!agencyId || !dsdId || !dfId) return null;
   // Reject characters that could alter URL path structure
   if (!SDMX_ID_SAFE.test(agencyId) || !SDMX_ID_SAFE.test(dsdId) || !SDMX_ID_SAFE.test(dfId)) {
@@ -209,8 +222,9 @@ function parseDataflows(data: unknown): OecdDataflow[] {
     const agencyId = String(f.agencyID ?? '');
     const rawId = String(f.id ?? '');
 
-    // f.id is either "DSD_XXX@DF_YYY" (most flows) or just "DF_YYY" (a few non-OECD flows).
-    // The structure field is a string URN — not an object — so we extract the DSD id from it.
+    // ABS ids are plain ("CPI", "ABS_ANNUAL_ERP_LGA2016"); OECD-shaped ids embed
+    // "DSD_XXX@DF_YYY". The structure field is a string URN — not an object — so
+    // the DSD id is extracted from it when present.
     const atIdx = rawId.indexOf('@');
     let dsdId: string;
     let flowId: string;
@@ -219,9 +233,12 @@ function parseDataflows(data: unknown): OecdDataflow[] {
       dsdId = rawId.slice(0, atIdx);
       flowId = rawId.slice(atIdx + 1);
     } else {
-      // DF-only id: extract DSD from the structure URN; fall back to replacing DF_ prefix
+      // Plain id: read the DSD from the structure URN when the endpoint supplies
+      // one, else assume it equals the dataflow id. ABS's `?detail=allstubs`
+      // listing omits `structure` entirely, and every ABS DSD id checked matches
+      // its dataflow id exactly, so identity is the correct fallback here.
       const structureUrn = typeof f.structure === 'string' ? f.structure : '';
-      dsdId = dsdIdFromStructureUrn(structureUrn) ?? rawId.replace(/^DF_/, 'DSD_');
+      dsdId = dsdIdFromStructureUrn(structureUrn) ?? rawId;
       flowId = rawId;
     }
 
@@ -234,7 +251,10 @@ function parseDataflows(data: unknown): OecdDataflow[] {
     const nonProduction = annotations.some((a) => String(a.id ?? '') === 'NonProductionDataflow');
 
     return {
-      flowRef: `${agencyId},${dsdId}@${flowId}`,
+      // Only spell out `dsd@df` when the two genuinely differ. Emitting
+      // "ABS,CPI@CPI" hands the caller a doubled id that reads as a mistake and
+      // invites "corrections" the endpoint never asked for.
+      flowRef: dsdId === flowId ? `${agencyId},${flowId}` : `${agencyId},${dsdId}@${flowId}`,
       agencyId,
       flowId,
       dsdId,

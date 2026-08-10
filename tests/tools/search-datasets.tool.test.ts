@@ -64,7 +64,7 @@ describe('oecdSearchDatasets', () => {
     const input = oecdSearchDatasets.input.parse({ query: 'national' });
     const result = await oecdSearchDatasets.handler(input, ctx);
 
-    expect(result.source).toBe('OECD');
+    expect(result.source).toBe('ABS');
     expect(result.total_matches).toBe(1);
     expect(result.result_count).toBe(1);
     expect(result.dataflows[0]).toMatchObject({

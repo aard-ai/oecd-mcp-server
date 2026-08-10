@@ -77,7 +77,7 @@ describe('oecdDataflowResource', () => {
     const result = await oecdDataflowResource.handler(params, ctx);
 
     expect(result.flow_ref).toBe('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
-    expect(result.source).toBe('OECD');
+    expect(result.source).toBe('ABS');
     expect(result.dimensions).toHaveLength(2);
     expect(result.dimensions[0]).toMatchObject({ id: 'FREQ', position: 1 });
     expect(result.time_dimension).toMatchObject({ id: 'TIME_PERIOD' });
@@ -94,11 +94,22 @@ describe('oecdDataflowResource', () => {
     expect(result.dimensions).toHaveLength(2);
   });
 
-  it('throws notFound for an invalid (missing @) flow_id', async () => {
+  it('accepts a plain ABS flow_id with no @ separator', async () => {
     const ctx = createMockContext();
     const params = oecdDataflowResource.params.parse({
-      agency_id: 'OECD.SDD.NAD',
-      flow_id: 'DSD_NAAG_DF_NAAG_I', // missing @ separator
+      agency_id: 'ABS',
+      flow_id: 'ABS_ANNUAL_ERP_LGA2016',
+    });
+    const result = await oecdDataflowResource.handler(params, ctx);
+    expect(result.flow_ref).toBe('ABS,ABS_ANNUAL_ERP_LGA2016');
+    expect(result.dimensions).toHaveLength(2);
+  });
+
+  it('throws notFound for a flow_id carrying path-structure characters', async () => {
+    const ctx = createMockContext();
+    const params = oecdDataflowResource.params.parse({
+      agency_id: 'ABS',
+      flow_id: '..%2F..%2Fetc%2Fpasswd',
     });
     await expect(oecdDataflowResource.handler(params, ctx)).rejects.toThrow();
   });

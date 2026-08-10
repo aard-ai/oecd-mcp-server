@@ -93,7 +93,7 @@ describe('oecdQueryDataset', () => {
     });
     const result = await oecdQueryDataset.handler(input, ctx);
 
-    expect(result.source).toBe('OECD');
+    expect(result.source).toBe('ABS');
     expect(result.row_count).toBe(2);
     expect(result.rows).toHaveLength(2);
     expect(result.truncated).toBeUndefined();
@@ -253,7 +253,7 @@ describe('oecdQueryDataset', () => {
     const result = await oecdQueryDataset.handler(input, ctx);
     // Small result (2 rows, well under 100k chars) → spillover returns spilled:false
     // This is fine: the canvas path is entered but the result fits inline.
-    expect(result.source).toBe('OECD');
+    expect(result.source).toBe('ABS');
     expect(result.row_count).toBe(2);
   });
 

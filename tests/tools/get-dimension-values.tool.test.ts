@@ -96,7 +96,7 @@ describe('oecdGetDimensionValues', () => {
     });
     const result = await oecdGetDimensionValues.handler(input, ctx);
 
-    expect(result.source).toBe('OECD');
+    expect(result.source).toBe('ABS');
     expect(result.code_count).toBe(3);
     expect(result.codes).toEqual([
       { id: 'A', name: 'Annual' },

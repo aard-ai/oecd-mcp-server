@@ -14,17 +14,22 @@ import {
 // ── parseFlowRef ──────────────────────────────────────────────────────────────
 
 describe('parseFlowRef', () => {
-  it('parses a well-formed flow ref', () => {
+  it('parses a plain ABS flow ref, resolving dsdId and dfId to the same id', () => {
+    const result = parseFlowRef('ABS,ABS_ANNUAL_ERP_LGA2016');
+    expect(result).toEqual({
+      agencyId: 'ABS',
+      dsdId: 'ABS_ANNUAL_ERP_LGA2016',
+      dfId: 'ABS_ANNUAL_ERP_LGA2016',
+    });
+  });
+
+  it('still parses the OECD-shaped dsd@df flow ref', () => {
     const result = parseFlowRef('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
     expect(result).toEqual({ agencyId: 'OECD.SDD.NAD', dsdId: 'DSD_NAAG', dfId: 'DF_NAAG_I' });
   });
 
   it('returns null when comma is missing', () => {
-    expect(parseFlowRef('OECD.SDD.NAD')).toBeNull();
-  });
-
-  it('returns null when @ separator is missing', () => {
-    expect(parseFlowRef('OECD.SDD.NAD,DSD_NAAG_DF_NAAG_I')).toBeNull();
+    expect(parseFlowRef('ABS_ANNUAL_ERP_LGA2016')).toBeNull();
   });
 
   it('returns null for empty string', () => {
@@ -33,8 +38,15 @@ describe('parseFlowRef', () => {
 
   it('returns null when any part is empty after splitting', () => {
     expect(parseFlowRef(',@DF_NAAG_I')).toBeNull(); // empty agencyId
+    expect(parseFlowRef(',CPI')).toBeNull(); // empty agencyId, plain form
+    expect(parseFlowRef('ABS,')).toBeNull(); // empty dataflow id, plain form
     expect(parseFlowRef('OECD,@DF')).toBeNull(); // empty dsdId
     expect(parseFlowRef('OECD,DSD@')).toBeNull(); // empty dfId
+  });
+
+  it('rejects ids carrying path-structure characters', () => {
+    expect(parseFlowRef('ABS,../../etc/passwd')).toBeNull();
+    expect(parseFlowRef('ABS,CPI?x=1')).toBeNull();
   });
 });
 
@@ -73,6 +85,14 @@ const MOCK_DATAFLOWS_RESPONSE = {
         name: 'SDG Global',
         annotations: [],
       },
+      // ABS shape: plain id and no `structure` field at all — exactly what
+      // `GET /dataflow/ABS?detail=allstubs` returns.
+      {
+        agencyID: 'ABS',
+        id: 'ABS_ANNUAL_ERP_LGA2016',
+        name: { en: 'ERP by LGA (ASGS 2016), Age and Sex, 2001 to 2016' },
+        annotations: [],
+      },
     ],
   },
 };
@@ -95,7 +115,7 @@ describe('OecdStructureService.fetchDataflows', () => {
     const svc = new OecdStructureService('https://fake.oecd.test');
     const flows = await svc.fetchDataflows();
 
-    expect(flows).toHaveLength(3);
+    expect(flows).toHaveLength(4);
     expect(flows[0]).toMatchObject({
       agencyId: 'OECD.SDD.NAD',
       dsdId: 'DSD_NAAG',
@@ -110,12 +130,22 @@ describe('OecdStructureService.fetchDataflows', () => {
       flowRef: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_II',
       nonProduction: true,
     });
-    // DF-only id case: DSD extracted from structure URN
+    // DF-only id case: DSD extracted from structure URN, so dsd and df differ
+    // and the flow ref keeps the explicit `dsd@df` form.
     expect(flows[2]).toMatchObject({
       agencyId: 'ESTAT',
       dsdId: 'SDG_DSD',
       flowId: 'DF_SDG_GLC',
       flowRef: 'ESTAT,SDG_DSD@DF_SDG_GLC',
+      nonProduction: false,
+    });
+    // ABS case: no structure URN, so the DSD id falls back to the dataflow id.
+    // Because they coincide, the flow ref must NOT be doubled into "ABS,X@X".
+    expect(flows[3]).toMatchObject({
+      agencyId: 'ABS',
+      dsdId: 'ABS_ANNUAL_ERP_LGA2016',
+      flowId: 'ABS_ANNUAL_ERP_LGA2016',
+      flowRef: 'ABS,ABS_ANNUAL_ERP_LGA2016',
       nonProduction: false,
     });
   });

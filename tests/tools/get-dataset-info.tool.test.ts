@@ -81,7 +81,7 @@ describe('oecdGetDatasetInfo', () => {
     });
     const result = await oecdGetDatasetInfo.handler(input, ctx);
 
-    expect(result.source).toBe('OECD');
+    expect(result.source).toBe('ABS');
     expect(result.flow_ref).toBe('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
     expect(result.dimensions).toHaveLength(3);
     expect(result.dimensions[0]).toMatchObject({ id: 'FREQ', position: 1, name: 'Frequency' });

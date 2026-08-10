@@ -67,7 +67,7 @@ describe('oecdListAgencies', () => {
     const ctx = createMockContext({ errors: oecdListAgencies.errors });
     const result = await oecdListAgencies.handler({}, ctx);
 
-    expect(result.source).toBe('OECD');
+    expect(result.source).toBe('ABS');
     expect(result.total_dataflows).toBe(3);
     expect(result.total_agencies).toBe(2);
     // NAD has 2, EDU has 1 — sorted descending
