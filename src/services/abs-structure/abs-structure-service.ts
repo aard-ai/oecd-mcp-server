@@ -213,6 +213,24 @@ function dsdIdFromStructureUrn(urn: string): string | undefined {
   return paren >= 0 ? dsdPart.slice(0, paren) : dsdPart;
 }
 
+/**
+ * True when the annotation list carries a `NonProductionDataflow` marker.
+ *
+ * SDMX annotations identify themselves with either `id` or `type` depending on
+ * the publisher: ABS sends `{type: "NonProductionDataflow", text: "true"}` and
+ * never populates `id`, so an id-only check silently reports every ABS flow as
+ * production. `text` is honoured when present so an explicit "false" is not
+ * read as a flag being set.
+ */
+function hasNonProductionAnnotation(raw: unknown): boolean {
+  const annotations = (raw ?? []) as Array<Record<string, unknown>>;
+  return annotations.some((a) => {
+    const marker = String(a.type ?? a.id ?? '');
+    if (marker !== 'NonProductionDataflow') return false;
+    return a.text === undefined || String(a.text).toLowerCase() !== 'false';
+  });
+}
+
 function parseDataflows(data: unknown): AbsDataflow[] {
   const root = data as Record<string, unknown>;
   const structures = root?.data as Record<string, unknown> | undefined;
@@ -246,9 +264,7 @@ function parseDataflows(data: unknown): AbsDataflow[] {
     const name =
       typeof nameProp === 'string' ? nameProp : (Object.values(nameProp ?? {})[0] ?? rawId);
 
-    // Check for NonProductionDataflow annotation
-    const annotations = (f.annotations ?? []) as Array<Record<string, unknown>>;
-    const nonProduction = annotations.some((a) => String(a.id ?? '') === 'NonProductionDataflow');
+    const nonProduction = hasNonProductionAnnotation(f.annotations);
 
     return {
       // Only spell out `dsd@df` when the two genuinely differ. Emitting
@@ -287,9 +303,7 @@ function parseDataStructure(
   const rawTimeDims = (dimList?.timeDimensions ?? []) as Array<Record<string, unknown>>;
   const rawTimeDim = rawTimeDims[0];
 
-  // Check NonProductionDataflow annotation
-  const annotations = (dsd.annotations ?? []) as Array<Record<string, unknown>>;
-  const nonProduction = annotations.some((a) => String(a.id ?? '') === 'NonProductionDataflow');
+  const nonProduction = hasNonProductionAnnotation(dsd.annotations);
 
   const dimensions = rawDims
     .map((d): AbsDimension => {

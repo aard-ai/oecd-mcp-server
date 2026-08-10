@@ -93,6 +93,20 @@ const MOCK_DATAFLOWS_RESPONSE = {
         name: { en: 'ERP by LGA (ASGS 2016), Age and Sex, 2001 to 2016' },
         annotations: [],
       },
+      // ABS marks non-production flows with `type`, never `id`.
+      {
+        agencyID: 'ABS',
+        id: 'ABORIGINAL_ID_POP_PROJ',
+        name: { en: 'Projected resident population' },
+        annotations: [{ type: 'NonProductionDataflow', text: 'true', texts: { en: 'true' } }],
+      },
+      // An explicit "false" must not read as the flag being set.
+      {
+        agencyID: 'ABS',
+        id: 'ABS_PRODUCTION_FLOW',
+        name: { en: 'A production flow' },
+        annotations: [{ type: 'NonProductionDataflow', text: 'false' }],
+      },
     ],
   },
 };
@@ -115,7 +129,7 @@ describe('AbsStructureService.fetchDataflows', () => {
     const svc = new AbsStructureService('https://fake.oecd.test');
     const flows = await svc.fetchDataflows();
 
-    expect(flows).toHaveLength(4);
+    expect(flows).toHaveLength(6);
     expect(flows[0]).toMatchObject({
       agencyId: 'OECD.SDD.NAD',
       dsdId: 'DSD_NAAG',
@@ -146,6 +160,15 @@ describe('AbsStructureService.fetchDataflows', () => {
       dsdId: 'ABS_ANNUAL_ERP_LGA2016',
       flowId: 'ABS_ANNUAL_ERP_LGA2016',
       flowRef: 'ABS,ABS_ANNUAL_ERP_LGA2016',
+      nonProduction: false,
+    });
+    // ABS tags non-production flows via `type`; an id-only check misses them.
+    expect(flows[4]).toMatchObject({
+      flowId: 'ABORIGINAL_ID_POP_PROJ',
+      nonProduction: true,
+    });
+    expect(flows[5]).toMatchObject({
+      flowId: 'ABS_PRODUCTION_FLOW',
       nonProduction: false,
     });
   });
