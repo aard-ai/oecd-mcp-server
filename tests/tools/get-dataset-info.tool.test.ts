@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { absGetDatasetInfo } from '@/mcp-server/tools/definitions/get-dataset-info.tool.js';
 import { initStructureService } from '@/services/abs-structure/abs-structure-service.js';
 
-const FAKE_BASE = 'https://fake.oecd.test';
+const FAKE_BASE = 'https://fake.abs.test';
 
 // Real API format: positions are 0-based, enumeration is a string URN, timeDimensions is an array.
 const DSD_RESPONSE = {
@@ -25,7 +25,7 @@ const DSD_RESPONSE = {
                 position: 0,
                 name: 'Frequency',
                 localRepresentation: {
-                  enumeration: 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=OECD:CL_FREQ(1.0)',
+                  enumeration: 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_FREQ(1.0)',
                 },
               },
               {
@@ -33,8 +33,7 @@ const DSD_RESPONSE = {
                 position: 1,
                 name: { en: 'Reference Area' },
                 localRepresentation: {
-                  enumeration:
-                    'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=OECD.SDD.NAD:CL_AREA(1.0)',
+                  enumeration: 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_AREA(1.0)',
                 },
               },
               {
@@ -77,18 +76,18 @@ describe('absGetDatasetInfo', () => {
   it('returns dimensions and time dimension for a valid flow_ref', async () => {
     const ctx = createMockContext({ errors: absGetDatasetInfo.errors });
     const input = absGetDatasetInfo.input.parse({
-      flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
+      flow_ref: 'ABS,ABS_ANNUAL_ERP_LGA2016',
     });
     const result = await absGetDatasetInfo.handler(input, ctx);
 
     expect(result.source).toBe('ABS');
-    expect(result.flow_ref).toBe('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
+    expect(result.flow_ref).toBe('ABS,ABS_ANNUAL_ERP_LGA2016');
     expect(result.dimensions).toHaveLength(3);
     expect(result.dimensions[0]).toMatchObject({ id: 'FREQ', position: 1, name: 'Frequency' });
     expect(result.dimensions[1]).toMatchObject({
       id: 'REF_AREA',
       position: 2,
-      codelist_ref: 'OECD.SDD.NAD,CL_AREA',
+      codelist_ref: 'ABS,CL_AREA',
     });
     expect(result.time_dimension).toMatchObject({ id: 'TIME_PERIOD' });
     // key_example should have 2 dots for 3 dimensions
@@ -116,7 +115,7 @@ describe('absGetDatasetInfo', () => {
     );
     const ctx = createMockContext({ errors: absGetDatasetInfo.errors });
     const input = absGetDatasetInfo.input.parse({
-      flow_ref: 'OECD.SDD.NAD,DSD_MISSING@DF_MISSING',
+      flow_ref: 'ABS,ABS_MISSING_FLOW',
     });
     await expect(absGetDatasetInfo.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.NotFound,
@@ -139,7 +138,7 @@ describe('absGetDatasetInfo', () => {
     );
     const ctx = createMockContext({ errors: absGetDatasetInfo.errors });
     const input = absGetDatasetInfo.input.parse({
-      flow_ref: 'OECD.SDD.NAD,DSD_X@DF_X',
+      flow_ref: 'ABS,ABS_X_FLOW',
     });
     await expect(absGetDatasetInfo.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.NotFound,
@@ -149,21 +148,21 @@ describe('absGetDatasetInfo', () => {
 
   it('formats output with dimension table and key example', () => {
     const output = {
-      flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
+      flow_ref: 'ABS,ABS_ANNUAL_ERP_LGA2016',
       dimensions: [
-        { id: 'FREQ', name: 'Frequency', position: 1, codelist_ref: 'OECD,CL_FREQ' },
+        { id: 'FREQ', name: 'Frequency', position: 1, codelist_ref: 'ABS,CL_FREQ' },
         { id: 'REF_AREA', name: 'Reference Area', position: 2, codelist_ref: undefined },
       ],
       time_dimension: { id: 'TIME_PERIOD', name: 'Time Period', position: 3 },
       key_example: '.',
       non_production: false,
-      source: 'OECD' as const,
+      source: 'ABS' as const,
     };
     const blocks = absGetDatasetInfo.format!(output);
     const text = (blocks[0] as { text: string }).text;
     expect(text).toContain('FREQ');
     expect(text).toContain('REF_AREA');
     expect(text).toContain('TIME_PERIOD');
-    expect(text).toContain('Source: OECD');
+    expect(text).toContain('Source: ABS');
   });
 });

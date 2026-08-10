@@ -9,33 +9,29 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { absSearchDatasets } from '@/mcp-server/tools/definitions/search-datasets.tool.js';
 import { initStructureService } from '@/services/abs-structure/abs-structure-service.js';
 
-const FAKE_BASE = 'https://fake.oecd.test';
+const FAKE_BASE = 'https://fake.abs.test';
 
 // Real API format: id is "DSD_XXX@DF_YYY" (combined), structure is a string URN.
 const DATAFLOWS_RESPONSE = {
   data: {
     dataflows: [
       {
-        agencyID: 'OECD.SDD.NAD',
-        id: 'DSD_NAAG@DF_NAAG_I',
-        structure:
-          'urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=OECD.SDD.NAD:DSD_NAAG(1.0)',
-        name: 'National Accounts at a Glance',
+        agencyID: 'ABS',
+        id: 'ABS_ANNUAL_ERP_LGA2016',
+        name: 'ERP by LGA (ASGS 2016), Age and Sex',
         annotations: [],
       },
+      // ABS marks non-production flows via annotation `type`, not `id`.
       {
-        agencyID: 'OECD.EDU',
-        id: 'DSD_PISA@DF_PISA',
-        structure: 'urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=OECD.EDU:DSD_PISA(1.0)',
-        name: 'PISA Student Performance',
-        annotations: [{ id: 'NonProductionDataflow' }],
+        agencyID: 'ABS',
+        id: 'ABORIGINAL_ID_POP_PROJ',
+        name: 'Projected resident population, identification change series',
+        annotations: [{ type: 'NonProductionDataflow', text: 'true' }],
       },
       {
-        agencyID: 'OECD.SDD',
-        id: 'DSD_HEALTH@DF_HEALTH',
-        structure:
-          'urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=OECD.SDD:DSD_HEALTH(1.0)',
-        name: 'Health Statistics',
+        agencyID: 'ABS',
+        id: 'CPI',
+        name: 'Consumer Price Index',
         annotations: [],
       },
     ],
@@ -61,34 +57,33 @@ describe('absSearchDatasets', () => {
 
   it('returns matching dataflows for a keyword search', async () => {
     const ctx = createMockContext({ errors: absSearchDatasets.errors });
-    const input = absSearchDatasets.input.parse({ query: 'national' });
+    const input = absSearchDatasets.input.parse({ query: 'erp' });
     const result = await absSearchDatasets.handler(input, ctx);
 
     expect(result.source).toBe('ABS');
     expect(result.total_matches).toBe(1);
     expect(result.result_count).toBe(1);
     expect(result.dataflows[0]).toMatchObject({
-      flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
-      agency_id: 'OECD.SDD.NAD',
-      name: 'National Accounts at a Glance',
+      flow_ref: 'ABS,ABS_ANNUAL_ERP_LGA2016',
+      agency_id: 'ABS',
+      name: 'ERP by LGA (ASGS 2016), Age and Sex',
       non_production: false,
     });
   });
 
   it('respects the limit parameter', async () => {
-    // Both 'a Glance' and 'Statistics' share no common token — use broad query
+    // 'e' appears in every fixture name — a deliberately broad query
     const ctx = createMockContext({ errors: absSearchDatasets.errors });
-    const input = absSearchDatasets.input.parse({ query: 'a', limit: 1 });
+    const input = absSearchDatasets.input.parse({ query: 'e', limit: 1 });
     const result = await absSearchDatasets.handler(input, ctx);
 
-    // 'a' matches 'at a Glance', 'PISA' (no — 'a' not in 'PISA'), 'Health Statistics' ('a' in 'Statistics')
     expect(result.result_count).toBeLessThanOrEqual(1);
     expect(result.total_matches).toBeGreaterThanOrEqual(result.result_count);
   });
 
   it('surfaces non_production flag on experimental dataflows', async () => {
     const ctx = createMockContext({ errors: absSearchDatasets.errors });
-    const input = absSearchDatasets.input.parse({ query: 'pisa' });
+    const input = absSearchDatasets.input.parse({ query: 'projected' });
     const result = await absSearchDatasets.handler(input, ctx);
 
     expect(result.dataflows[0]?.non_production).toBe(true);
@@ -117,20 +112,20 @@ describe('absSearchDatasets', () => {
     const output = {
       dataflows: [
         {
-          flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
-          agency_id: 'OECD.SDD.NAD',
-          name: 'National Accounts',
+          flow_ref: 'ABS,CPI',
+          agency_id: 'ABS',
+          name: 'Consumer Price Index',
           non_production: false,
         },
       ],
       result_count: 1,
       total_matches: 1,
-      source: 'OECD' as const,
+      source: 'ABS' as const,
     };
     const blocks = absSearchDatasets.format!(output);
     const text = (blocks[0] as { text: string }).text;
-    expect(text).toContain('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
-    expect(text).toContain('National Accounts');
-    expect(text).toContain('OECD.SDD.NAD');
+    expect(text).toContain('ABS,CPI');
+    expect(text).toContain('Consumer Price Index');
+    expect(text).toContain('Agency: ABS');
   });
 });

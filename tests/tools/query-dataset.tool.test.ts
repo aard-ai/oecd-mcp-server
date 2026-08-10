@@ -10,7 +10,7 @@ import { absQueryDataset } from '@/mcp-server/tools/definitions/query-dataset.to
 import { initDataService } from '@/services/abs-data/abs-data-service.js';
 import { setCanvas } from '@/services/canvas-accessor/canvas-accessor.js';
 
-const FAKE_BASE = 'https://fake.oecd.test';
+const FAKE_BASE = 'https://fake.abs.test';
 
 // Minimal SDMX-JSON v2 AllDimensions response
 const DATA_RESPONSE = JSON.stringify({
@@ -86,7 +86,7 @@ describe('absQueryDataset', () => {
 
     const ctx = createMockContext({ errors: absQueryDataset.errors });
     const input = absQueryDataset.input.parse({
-      flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
+      flow_ref: 'ABS,ABS_ANNUAL_ERP_LGA2016',
       key: 'A.USA..',
       start_period: '2021',
       end_period: '2022',
@@ -99,7 +99,7 @@ describe('absQueryDataset', () => {
     expect(result.truncated).toBeUndefined();
     expect(result.canvas_id).toBeUndefined();
     // Query echo
-    expect(result.query_flow_ref).toBe('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
+    expect(result.query_flow_ref).toBe('ABS,ABS_ANNUAL_ERP_LGA2016');
     expect(result.query_key).toBe('A.USA..');
     expect(result.query_start_period).toBe('2021');
     expect(result.query_end_period).toBe('2022');
@@ -129,7 +129,7 @@ describe('absQueryDataset', () => {
     );
     const ctx = createMockContext({ errors: absQueryDataset.errors });
     const input = absQueryDataset.input.parse({
-      flow_ref: 'OECD.SDD.NAD,DSD_MISSING@DF_MISSING',
+      flow_ref: 'ABS,ABS_MISSING_FLOW',
       key: '.',
     });
     await expect(absQueryDataset.handler(input, ctx)).rejects.toMatchObject({
@@ -149,7 +149,7 @@ describe('absQueryDataset', () => {
     );
     const ctx = createMockContext({ errors: absQueryDataset.errors });
     const input = absQueryDataset.input.parse({
-      flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
+      flow_ref: 'ABS,ABS_ANNUAL_ERP_LGA2016',
       key: 'A.ZZZ..',
     });
     await expect(absQueryDataset.handler(input, ctx)).rejects.toMatchObject({
@@ -169,7 +169,7 @@ describe('absQueryDataset', () => {
     );
     const ctx = createMockContext({ errors: absQueryDataset.errors });
     const input = absQueryDataset.input.parse({
-      flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
+      flow_ref: 'ABS,ABS_ANNUAL_ERP_LGA2016',
       key: 'GARBAGE_KEY',
     });
     await expect(absQueryDataset.handler(input, ctx)).rejects.toMatchObject({
@@ -225,7 +225,7 @@ describe('absQueryDataset', () => {
               REF_AREA: 'United States',
               TIME_PERIOD: '2021',
               value: 26054.614,
-              source: 'OECD',
+              source: 'ABS',
             },
           ],
           handle: {
@@ -240,7 +240,7 @@ describe('absQueryDataset', () => {
 
     const ctx = createMockContext({ errors: absQueryDataset.errors });
     const input = absQueryDataset.input.parse({
-      flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
+      flow_ref: 'ABS,ABS_ANNUAL_ERP_LGA2016',
       key: 'A.USA..',
       start_period: '2021',
       end_period: '2022',

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Server-specific environment configuration for oecd-mcp-server.
+ * @fileoverview Server-specific environment configuration for abs-mcp-server.
  * @module config/server-config
  */
 

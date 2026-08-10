@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { absGetDimensionValues } from '@/mcp-server/tools/definitions/get-dimension-values.tool.js';
 import { initStructureService } from '@/services/abs-structure/abs-structure-service.js';
 
-const FAKE_BASE = 'https://fake.oecd.test';
+const FAKE_BASE = 'https://fake.abs.test';
 
 // Real API format: positions are 0-based, enumeration is a string URN, timeDimensions is an array.
 // DSD with one dimension that has a codelist and one that doesn't
@@ -26,7 +26,7 @@ const DSD_RESPONSE = {
                 position: 0,
                 name: 'Frequency',
                 localRepresentation: {
-                  enumeration: 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=OECD:CL_FREQ(1.0)',
+                  enumeration: 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_FREQ(1.0)',
                 },
               },
               {
@@ -91,7 +91,7 @@ describe('absGetDimensionValues', () => {
 
     const ctx = createMockContext({ errors: absGetDimensionValues.errors });
     const input = absGetDimensionValues.input.parse({
-      flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
+      flow_ref: 'ABS,ABS_ANNUAL_ERP_LGA2016',
       dimension_id: 'FREQ',
     });
     const result = await absGetDimensionValues.handler(input, ctx);
@@ -117,7 +117,7 @@ describe('absGetDimensionValues', () => {
 
     const ctx = createMockContext({ errors: absGetDimensionValues.errors });
     const input = absGetDimensionValues.input.parse({
-      flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
+      flow_ref: 'ABS,ABS_ANNUAL_ERP_LGA2016',
       dimension_id: 'MEASURE',
     });
     const result = await absGetDimensionValues.handler(input, ctx);
@@ -154,7 +154,7 @@ describe('absGetDimensionValues', () => {
     );
     const ctx = createMockContext({ errors: absGetDimensionValues.errors });
     const input = absGetDimensionValues.input.parse({
-      flow_ref: 'OECD.SDD.NAD,DSD_MISSING@DF_MISSING',
+      flow_ref: 'ABS,ABS_MISSING_FLOW',
       dimension_id: 'FREQ',
     });
     await expect(absGetDimensionValues.handler(input, ctx)).rejects.toMatchObject({
@@ -174,7 +174,7 @@ describe('absGetDimensionValues', () => {
     );
     const ctx = createMockContext({ errors: absGetDimensionValues.errors });
     const input = absGetDimensionValues.input.parse({
-      flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
+      flow_ref: 'ABS,ABS_ANNUAL_ERP_LGA2016',
       dimension_id: 'NONEXISTENT',
     });
     await expect(absGetDimensionValues.handler(input, ctx)).rejects.toMatchObject({
@@ -185,38 +185,38 @@ describe('absGetDimensionValues', () => {
 
   it('formats output with code table', () => {
     const output = {
-      flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
+      flow_ref: 'ABS,ABS_ANNUAL_ERP_LGA2016',
       dimension_id: 'FREQ',
       codes: [
         { id: 'A', name: 'Annual' },
         { id: 'Q', name: 'Quarterly' },
       ],
       code_count: 2,
-      source: 'OECD' as const,
+      source: 'ABS' as const,
     };
     const blocks = absGetDimensionValues.format!(output);
     const text = (blocks[0] as { text: string }).text;
     expect(text).toContain('FREQ');
     expect(text).toContain('Annual');
     expect(text).toContain('Quarterly');
-    expect(text).toContain('Source: OECD');
+    expect(text).toContain('Source: ABS');
   });
 
   it('formats output with notice when dimension has no codelist', () => {
     const output = {
-      flow_ref: 'OECD.CFE.EDS,DSD_LA_LABOUR_DDOWN@DF_EMPLOYMENT_DDOWN',
+      flow_ref: 'ABS,ABS_LABOUR_DDOWN',
       dimension_id: 'DD_ID',
       codes: [],
       code_count: 0,
       notice:
         'This dimension has no fixed codelist — it accepts dynamic or free-form values. ' +
         'Inspect actual data observations with abs_query_dataset to discover valid values.',
-      source: 'OECD' as const,
+      source: 'ABS' as const,
     };
     const blocks = absGetDimensionValues.format!(output);
     const text = (blocks[0] as { text: string }).text;
     expect(text).toContain('DD_ID');
     expect(text).toContain('no fixed codelist');
-    expect(text).toContain('Source: OECD');
+    expect(text).toContain('Source: ABS');
   });
 });

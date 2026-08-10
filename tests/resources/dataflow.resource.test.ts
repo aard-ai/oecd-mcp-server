@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { absDataflowResource } from '@/mcp-server/resources/definitions/dataflow.resource.js';
 import { initStructureService } from '@/services/abs-structure/abs-structure-service.js';
 
-const FAKE_BASE = 'https://fake.oecd.test';
+const FAKE_BASE = 'https://fake.abs.test';
 
 // Real API format: positions are 0-based, enumeration is a string URN, timeDimensions is an array.
 const DSD_RESPONSE = {
@@ -24,7 +24,7 @@ const DSD_RESPONSE = {
                 position: 0,
                 name: 'Frequency',
                 localRepresentation: {
-                  enumeration: 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=OECD:CL_FREQ(1.0)',
+                  enumeration: 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_FREQ(1.0)',
                 },
               },
               {
@@ -32,8 +32,7 @@ const DSD_RESPONSE = {
                 position: 1,
                 name: 'Reference Area',
                 localRepresentation: {
-                  enumeration:
-                    'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=OECD.SDD.NAD:CL_AREA(1.0)',
+                  enumeration: 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_AREA(1.0)',
                 },
               },
             ],
@@ -67,41 +66,41 @@ describe('absDataflowResource', () => {
     );
   });
 
-  it('returns dimension metadata for a valid resource URI', async () => {
+  it('returns dimension metadata for a plain ABS flow_id', async () => {
     const ctx = createMockContext();
-    // flow_id is the URL-encoded combined dsd_id@df_id
+    // ABS dataflow ids are plain — no encoding needed.
     const params = absDataflowResource.params.parse({
-      agency_id: 'OECD.SDD.NAD',
-      flow_id: 'DSD_NAAG%40DF_NAAG_I',
+      agency_id: 'ABS',
+      flow_id: 'ABS_ANNUAL_ERP_LGA2016',
     });
     const result = await absDataflowResource.handler(params, ctx);
 
-    expect(result.flow_ref).toBe('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
+    expect(result.flow_ref).toBe('ABS,ABS_ANNUAL_ERP_LGA2016');
     expect(result.source).toBe('ABS');
     expect(result.dimensions).toHaveLength(2);
     expect(result.dimensions[0]).toMatchObject({ id: 'FREQ', position: 1 });
     expect(result.time_dimension).toMatchObject({ id: 'TIME_PERIOD' });
   });
 
-  it('handles plain @ (not percent-encoded) in flow_id', async () => {
-    const ctx = createMockContext();
-    const params = absDataflowResource.params.parse({
-      agency_id: 'OECD.SDD.NAD',
-      flow_id: 'DSD_NAAG@DF_NAAG_I',
-    });
-    const result = await absDataflowResource.handler(params, ctx);
-    expect(result.flow_ref).toBe('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
-    expect(result.dimensions).toHaveLength(2);
-  });
-
-  it('accepts a plain ABS flow_id with no @ separator', async () => {
+  it('still handles a legacy percent-encoded dsd@df flow_id', async () => {
     const ctx = createMockContext();
     const params = absDataflowResource.params.parse({
       agency_id: 'ABS',
-      flow_id: 'ABS_ANNUAL_ERP_LGA2016',
+      flow_id: 'DSD_NAAG%40DF_NAAG_I',
     });
     const result = await absDataflowResource.handler(params, ctx);
-    expect(result.flow_ref).toBe('ABS,ABS_ANNUAL_ERP_LGA2016');
+    expect(result.flow_ref).toBe('ABS,DSD_NAAG@DF_NAAG_I');
+    expect(result.dimensions).toHaveLength(2);
+  });
+
+  it('still handles a legacy plain @ (not percent-encoded) flow_id', async () => {
+    const ctx = createMockContext();
+    const params = absDataflowResource.params.parse({
+      agency_id: 'ABS',
+      flow_id: 'DSD_NAAG@DF_NAAG_I',
+    });
+    const result = await absDataflowResource.handler(params, ctx);
+    expect(result.flow_ref).toBe('ABS,DSD_NAAG@DF_NAAG_I');
     expect(result.dimensions).toHaveLength(2);
   });
 
@@ -126,8 +125,8 @@ describe('absDataflowResource', () => {
     );
     const ctx = createMockContext();
     const params = absDataflowResource.params.parse({
-      agency_id: 'OECD.SDD.NAD',
-      flow_id: 'DSD_MISSING%40DF_MISSING',
+      agency_id: 'ABS',
+      flow_id: 'ABS_MISSING_FLOW',
     });
     await expect(absDataflowResource.handler(params, ctx)).rejects.toThrow();
   });
@@ -139,8 +138,8 @@ describe('absDataflowResource', () => {
     );
     const ctx = createMockContext();
     const params = absDataflowResource.params.parse({
-      agency_id: 'OECD.SDD.NAD',
-      flow_id: 'DSD_X%40DF_X',
+      agency_id: 'ABS',
+      flow_id: 'ABS_X_FLOW',
     });
     await expect(absDataflowResource.handler(params, ctx)).rejects.toThrow();
   });

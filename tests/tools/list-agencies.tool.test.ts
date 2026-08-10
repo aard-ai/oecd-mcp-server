@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { absListAgencies } from '@/mcp-server/tools/definitions/list-agencies.tool.js';
 import { initStructureService } from '@/services/abs-structure/abs-structure-service.js';
 
-const FAKE_BASE = 'https://fake.oecd.test';
+const FAKE_BASE = 'https://fake.abs.test';
 
 function setupMockFetch(responseBody: unknown, ok = true, status = 200) {
   vi.stubGlobal(
@@ -23,31 +23,29 @@ function setupMockFetch(responseBody: unknown, ok = true, status = 200) {
   );
 }
 
-// Real API format: id is "DSD_XXX@DF_YYY" (combined), structure is a string URN.
+// ABS shape: plain dataflow ids and no `structure` field — what
+// `GET /dataflow/ABS?detail=allstubs` actually returns. A second, synthetic
+// agency is included because the tally is generic: the public ABS node serves
+// a single agency (`ABS`), but an SDMX node may host several.
 const DATAFLOWS_RESPONSE = {
   data: {
     dataflows: [
       {
-        agencyID: 'OECD.SDD.NAD',
-        id: 'DSD_NAAG@DF_NAAG_I',
-        structure:
-          'urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=OECD.SDD.NAD:DSD_NAAG(1.0)',
-        name: 'National Accounts',
+        agencyID: 'ABS',
+        id: 'ABS_ANNUAL_ERP_LGA2016',
+        name: 'ERP by LGA (ASGS 2016), Age and Sex',
         annotations: [],
       },
       {
-        agencyID: 'OECD.SDD.NAD',
-        id: 'DSD_NAAG@DF_NAAG_II',
-        structure:
-          'urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=OECD.SDD.NAD:DSD_NAAG(1.0)',
-        name: 'National Accounts II',
+        agencyID: 'ABS',
+        id: 'CPI',
+        name: 'Consumer Price Index',
         annotations: [],
       },
       {
-        agencyID: 'OECD.EDU',
-        id: 'DSD_PISA@DF_PISA',
-        structure: 'urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=OECD.EDU:DSD_PISA(1.0)',
-        name: 'PISA',
+        agencyID: 'OTHER_AGENCY',
+        id: 'OTHER_FLOW',
+        name: 'Some other publisher flow',
         annotations: [],
       },
     ],
@@ -70,9 +68,9 @@ describe('absListAgencies', () => {
     expect(result.source).toBe('ABS');
     expect(result.total_dataflows).toBe(3);
     expect(result.total_agencies).toBe(2);
-    // NAD has 2, EDU has 1 — sorted descending
-    expect(result.agencies[0]).toMatchObject({ agency_id: 'OECD.SDD.NAD', dataflow_count: 2 });
-    expect(result.agencies[1]).toMatchObject({ agency_id: 'OECD.EDU', dataflow_count: 1 });
+    // ABS has 2, OTHER_AGENCY has 1 — sorted descending
+    expect(result.agencies[0]).toMatchObject({ agency_id: 'ABS', dataflow_count: 2 });
+    expect(result.agencies[1]).toMatchObject({ agency_id: 'OTHER_AGENCY', dataflow_count: 1 });
   });
 
   it('throws ctx.fail(upstream_error) when fetch fails', async () => {
@@ -87,20 +85,20 @@ describe('absListAgencies', () => {
   it('formats output with agency table and totals', () => {
     const output = {
       agencies: [
-        { agency_id: 'OECD.SDD.NAD', dataflow_count: 500 },
-        { agency_id: 'OECD.EDU', dataflow_count: 100 },
+        { agency_id: 'ABS', dataflow_count: 500 },
+        { agency_id: 'OTHER_AGENCY', dataflow_count: 100 },
       ],
       total_agencies: 2,
       total_dataflows: 600,
-      source: 'OECD' as const,
+      source: 'ABS' as const,
     };
     const blocks = absListAgencies.format!(output);
     expect(blocks).toHaveLength(1);
     const text = (blocks[0] as { text: string }).text;
-    expect(text).toContain('OECD.SDD.NAD');
+    expect(text).toContain('ABS');
     expect(text).toContain('500');
-    expect(text).toContain('OECD.EDU');
+    expect(text).toContain('OTHER_AGENCY');
     expect(text).toContain('600');
-    expect(text).toContain('Source: OECD');
+    expect(text).toContain('Source: ABS');
   });
 });

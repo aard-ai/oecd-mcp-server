@@ -57,8 +57,9 @@ describe('parseFlowRef', () => {
 
 // ── fetchDataflows ─────────────────────────────────────────────────────────────
 
-// Real API format: f.id is "DSD_XXX@DF_YYY" (combined), structure is a string URN.
-// Also cover the DF-only case (no '@' in id) for the 8 non-OECD flows.
+// Mixed fixture: OECD-shaped ids (legacy, still supported) alongside ABS shapes.
+// The first two entries keep the OECD-shaped `DSD_X@DF_Y` form on purpose:
+// parseFlowRef and parseDataflows still support it, so it stays covered.
 const MOCK_DATAFLOWS_RESPONSE = {
   data: {
     dataflows: [
@@ -126,7 +127,7 @@ describe('AbsStructureService.fetchDataflows', () => {
     );
 
     // Re-init with a fake base URL so config isn't needed
-    const svc = new AbsStructureService('https://fake.oecd.test');
+    const svc = new AbsStructureService('https://fake.abs.test');
     const flows = await svc.fetchDataflows();
 
     expect(flows).toHaveLength(6);
@@ -183,7 +184,7 @@ describe('AbsStructureService.fetchDataflows', () => {
       }),
     );
 
-    const svc = new AbsStructureService('https://fake.oecd.test');
+    const svc = new AbsStructureService('https://fake.abs.test');
     await expect(svc.fetchDataflows()).rejects.toThrow();
   });
 });
@@ -204,7 +205,7 @@ const MOCK_DATASTRUCTURE_RESPONSE = {
                 position: 0,
                 name: { en: 'Frequency' },
                 localRepresentation: {
-                  enumeration: 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=OECD:CL_FREQ(1.0)',
+                  enumeration: 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_FREQ(1.0)',
                 },
               },
               {
@@ -212,8 +213,7 @@ const MOCK_DATASTRUCTURE_RESPONSE = {
                 position: 1,
                 name: 'Reference Area',
                 localRepresentation: {
-                  enumeration:
-                    'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=OECD.SDD.NAD:CL_AREA(1.0)',
+                  enumeration: 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ABS:CL_AREA(1.0)',
                 },
               },
             ],
@@ -244,15 +244,15 @@ describe('AbsStructureService.fetchDataStructure', () => {
       }),
     );
 
-    const svc = new AbsStructureService('https://fake.oecd.test');
-    const dsd = await svc.fetchDataStructure('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
+    const svc = new AbsStructureService('https://fake.abs.test');
+    const dsd = await svc.fetchDataStructure('ABS,ABS_ANNUAL_ERP_LGA2016');
 
     expect(dsd.dimensions).toHaveLength(2);
     expect(dsd.dimensions[0]).toMatchObject({ id: 'FREQ', position: 1, name: 'Frequency' });
     expect(dsd.dimensions[1]).toMatchObject({
       id: 'REF_AREA',
       position: 2,
-      codelistRef: 'OECD.SDD.NAD,CL_AREA',
+      codelistRef: 'ABS,CL_AREA',
     });
     expect(dsd.timeDimension).toMatchObject({ id: 'TIME_PERIOD' });
     expect(dsd.nonProduction).toBe(false);
@@ -267,14 +267,14 @@ describe('AbsStructureService.fetchDataStructure', () => {
       }),
     );
 
-    const svc = new AbsStructureService('https://fake.oecd.test');
-    await expect(svc.fetchDataStructure('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I')).rejects.toThrow(
+    const svc = new AbsStructureService('https://fake.abs.test');
+    await expect(svc.fetchDataStructure('ABS,ABS_ANNUAL_ERP_LGA2016')).rejects.toThrow(
       'DataStructure not found',
     );
   });
 
   it('throws on invalid flow_ref format', async () => {
-    const svc = new AbsStructureService('https://fake.oecd.test');
+    const svc = new AbsStructureService('https://fake.abs.test');
     await expect(svc.fetchDataStructure('bad-format')).rejects.toThrow('Invalid flow_ref');
   });
 });
@@ -308,8 +308,8 @@ describe('AbsStructureService.fetchCodelist', () => {
       }),
     );
 
-    const svc = new AbsStructureService('https://fake.oecd.test');
-    const codes = await svc.fetchCodelist('OECD', 'CL_FREQ');
+    const svc = new AbsStructureService('https://fake.abs.test');
+    const codes = await svc.fetchCodelist('ABS', 'CL_FREQ');
 
     expect(codes).toHaveLength(2);
     expect(codes[0]).toEqual({ id: 'A', name: 'Annual' });
@@ -325,8 +325,8 @@ describe('AbsStructureService.fetchCodelist', () => {
       }),
     );
 
-    const svc = new AbsStructureService('https://fake.oecd.test');
-    const codes = await svc.fetchCodelist('OECD', 'CL_EMPTY');
+    const svc = new AbsStructureService('https://fake.abs.test');
+    const codes = await svc.fetchCodelist('ABS', 'CL_EMPTY');
     expect(codes).toHaveLength(0);
   });
 
@@ -339,8 +339,8 @@ describe('AbsStructureService.fetchCodelist', () => {
       }),
     );
 
-    const svc = new AbsStructureService('https://fake.oecd.test');
-    const codes = await svc.fetchCodelist('OECD', 'CL_MISSING');
+    const svc = new AbsStructureService('https://fake.abs.test');
+    const codes = await svc.fetchCodelist('ABS', 'CL_MISSING');
     expect(codes).toHaveLength(0);
   });
 });
@@ -350,7 +350,7 @@ describe('AbsStructureService.fetchCodelist', () => {
 describe('initStructureService / getStructureService', () => {
   it('getStructureService returns instance after init', () => {
     // Stub env so parseEnvConfig succeeds
-    process.env.ABS_BASE_URL = 'https://sdmx.oecd.org/public/rest';
+    process.env.ABS_BASE_URL = 'https://data.api.abs.gov.au/rest';
     process.env.ABS_TIMEOUT_MS = '30000';
     initStructureService();
     const svc = getStructureService();
