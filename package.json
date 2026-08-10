@@ -1,6 +1,7 @@
 {
   "name": "@aard-ai/abs-mcp-server",
   "version": "0.2.0",
+  "private": true,
   "description": "Search, explore, and query 1,200+ Australian Bureau of Statistics datasets (population, CPI, labour force, national accounts) via SDMX over MCP. STDIO or Streamable HTTP.",
   "mcpName": "io.github.aard-ai/abs-mcp-server",
   "type": "module",
@@ -9,16 +10,7 @@
   "bin": {
     "abs-mcp-server": "dist/index.js"
   },
-  "files": [
-    "changelog/",
-    "dist/",
-    "README.md",
-    "LICENSE",
-    "CLAUDE.md",
-    "AGENTS.md",
-    "Dockerfile",
-    "server.json"
-  ],
+  "files": ["changelog/", "dist/", "README.md", "LICENSE", "CLAUDE.md", "AGENTS.md", "Dockerfile"],
   "scripts": {
     "build": "bun run scripts/build.ts",
     "rebuild": "bun run scripts/clean.ts && bun run scripts/build.ts",
@@ -87,9 +79,6 @@
     "bun": ">=1.3.0"
   },
   "packageManager": "bun@1.3.11",
-  "publishConfig": {
-    "access": "public"
-  },
   "dependencies": {
     "@cyanheads/mcp-ts-core": "^0.10.6",
     "@duckdb/node-api": "^1.5.3-r.3",
