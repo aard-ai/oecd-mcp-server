@@ -1,12 +1,12 @@
 /**
- * @fileoverview Tests for the oecd://dataflow/{agency_id}/{flow_id} resource.
+ * @fileoverview Tests for the abs://dataflow/{agency_id}/{flow_id} resource.
  * @module tests/resources/dataflow.resource.test
  */
 
 import { createMockContext } from '@cyanheads/mcp-ts-core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { oecdDataflowResource } from '@/mcp-server/resources/definitions/dataflow.resource.js';
-import { initStructureService } from '@/services/oecd-structure/oecd-structure-service.js';
+import { absDataflowResource } from '@/mcp-server/resources/definitions/dataflow.resource.js';
+import { initStructureService } from '@/services/abs-structure/abs-structure-service.js';
 
 const FAKE_BASE = 'https://fake.oecd.test';
 
@@ -50,11 +50,11 @@ const DSD_RESPONSE = {
   },
 };
 
-describe('oecdDataflowResource', () => {
+describe('absDataflowResource', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    process.env.OECD_BASE_URL = FAKE_BASE;
-    process.env.OECD_TIMEOUT_MS = '5000';
+    process.env.ABS_BASE_URL = FAKE_BASE;
+    process.env.ABS_TIMEOUT_MS = '5000';
     initStructureService();
     vi.stubGlobal(
       'fetch',
@@ -70,11 +70,11 @@ describe('oecdDataflowResource', () => {
   it('returns dimension metadata for a valid resource URI', async () => {
     const ctx = createMockContext();
     // flow_id is the URL-encoded combined dsd_id@df_id
-    const params = oecdDataflowResource.params.parse({
+    const params = absDataflowResource.params.parse({
       agency_id: 'OECD.SDD.NAD',
       flow_id: 'DSD_NAAG%40DF_NAAG_I',
     });
-    const result = await oecdDataflowResource.handler(params, ctx);
+    const result = await absDataflowResource.handler(params, ctx);
 
     expect(result.flow_ref).toBe('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
     expect(result.source).toBe('ABS');
@@ -85,33 +85,33 @@ describe('oecdDataflowResource', () => {
 
   it('handles plain @ (not percent-encoded) in flow_id', async () => {
     const ctx = createMockContext();
-    const params = oecdDataflowResource.params.parse({
+    const params = absDataflowResource.params.parse({
       agency_id: 'OECD.SDD.NAD',
       flow_id: 'DSD_NAAG@DF_NAAG_I',
     });
-    const result = await oecdDataflowResource.handler(params, ctx);
+    const result = await absDataflowResource.handler(params, ctx);
     expect(result.flow_ref).toBe('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
     expect(result.dimensions).toHaveLength(2);
   });
 
   it('accepts a plain ABS flow_id with no @ separator', async () => {
     const ctx = createMockContext();
-    const params = oecdDataflowResource.params.parse({
+    const params = absDataflowResource.params.parse({
       agency_id: 'ABS',
       flow_id: 'ABS_ANNUAL_ERP_LGA2016',
     });
-    const result = await oecdDataflowResource.handler(params, ctx);
+    const result = await absDataflowResource.handler(params, ctx);
     expect(result.flow_ref).toBe('ABS,ABS_ANNUAL_ERP_LGA2016');
     expect(result.dimensions).toHaveLength(2);
   });
 
   it('throws notFound for a flow_id carrying path-structure characters', async () => {
     const ctx = createMockContext();
-    const params = oecdDataflowResource.params.parse({
+    const params = absDataflowResource.params.parse({
       agency_id: 'ABS',
       flow_id: '..%2F..%2Fetc%2Fpasswd',
     });
-    await expect(oecdDataflowResource.handler(params, ctx)).rejects.toThrow();
+    await expect(absDataflowResource.handler(params, ctx)).rejects.toThrow();
   });
 
   it('throws notFound when DSD response is empty', async () => {
@@ -125,11 +125,11 @@ describe('oecdDataflowResource', () => {
       }),
     );
     const ctx = createMockContext();
-    const params = oecdDataflowResource.params.parse({
+    const params = absDataflowResource.params.parse({
       agency_id: 'OECD.SDD.NAD',
       flow_id: 'DSD_MISSING%40DF_MISSING',
     });
-    await expect(oecdDataflowResource.handler(params, ctx)).rejects.toThrow();
+    await expect(absDataflowResource.handler(params, ctx)).rejects.toThrow();
   });
 
   it('propagates error when fetch throws with DataStructure not found message', async () => {
@@ -138,10 +138,10 @@ describe('oecdDataflowResource', () => {
       vi.fn().mockRejectedValue(new Error('DataStructure not found for flow')),
     );
     const ctx = createMockContext();
-    const params = oecdDataflowResource.params.parse({
+    const params = absDataflowResource.params.parse({
       agency_id: 'OECD.SDD.NAD',
       flow_id: 'DSD_X%40DF_X',
     });
-    await expect(oecdDataflowResource.handler(params, ctx)).rejects.toThrow();
+    await expect(absDataflowResource.handler(params, ctx)).rejects.toThrow();
   });
 });

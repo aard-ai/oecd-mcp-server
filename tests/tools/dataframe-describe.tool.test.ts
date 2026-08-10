@@ -1,12 +1,12 @@
 /**
- * @fileoverview Tests for oecd_dataframe_describe tool.
+ * @fileoverview Tests for abs_dataframe_describe tool.
  * @module tests/tools/dataframe-describe.tool.test
  */
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { createMockContext } from '@cyanheads/mcp-ts-core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { oecdDataframeDescribe } from '@/mcp-server/tools/definitions/dataframe-describe.tool.js';
+import { absDataframeDescribe } from '@/mcp-server/tools/definitions/dataframe-describe.tool.js';
 import { setCanvas } from '@/services/canvas-accessor/canvas-accessor.js';
 
 function buildMockInstance(canvasId: string, tables: unknown[]) {
@@ -22,7 +22,7 @@ function buildMockInstance(canvasId: string, tables: unknown[]) {
   };
 }
 
-describe('oecdDataframeDescribe', () => {
+describe('absDataframeDescribe', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     setCanvas(undefined);
@@ -30,9 +30,9 @@ describe('oecdDataframeDescribe', () => {
 
   it('throws ctx.fail(canvas_disabled) when canvas is not configured', async () => {
     setCanvas(undefined);
-    const ctx = createMockContext({ errors: oecdDataframeDescribe.errors });
-    const input = oecdDataframeDescribe.input.parse({ canvas_id: 'canvas-001' });
-    await expect(oecdDataframeDescribe.handler(input, ctx)).rejects.toMatchObject({
+    const ctx = createMockContext({ errors: absDataframeDescribe.errors });
+    const input = absDataframeDescribe.input.parse({ canvas_id: 'canvas-001' });
+    await expect(absDataframeDescribe.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.ServiceUnavailable,
       data: { reason: 'canvas_disabled' },
     });
@@ -57,9 +57,9 @@ describe('oecdDataframeDescribe', () => {
     };
     setCanvas(mockCanvas as never);
 
-    const ctx = createMockContext({ errors: oecdDataframeDescribe.errors });
-    const input = oecdDataframeDescribe.input.parse({ canvas_id: 'canvas-001' });
-    const result = await oecdDataframeDescribe.handler(input, ctx);
+    const ctx = createMockContext({ errors: absDataframeDescribe.errors });
+    const input = absDataframeDescribe.input.parse({ canvas_id: 'canvas-001' });
+    const result = await absDataframeDescribe.handler(input, ctx);
 
     expect(result.canvas_id).toBe('canvas-001');
     expect(result.table_count).toBe(1);
@@ -78,9 +78,9 @@ describe('oecdDataframeDescribe', () => {
     };
     setCanvas(mockCanvas as never);
 
-    const ctx = createMockContext({ errors: oecdDataframeDescribe.errors });
-    const input = oecdDataframeDescribe.input.parse({ canvas_id: 'expired-001' });
-    await expect(oecdDataframeDescribe.handler(input, ctx)).rejects.toMatchObject({
+    const ctx = createMockContext({ errors: absDataframeDescribe.errors });
+    const input = absDataframeDescribe.input.parse({ canvas_id: 'expired-001' });
+    await expect(absDataframeDescribe.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.NotFound,
       data: { reason: 'canvas_not_found' },
     });
@@ -102,7 +102,7 @@ describe('oecdDataframeDescribe', () => {
       ],
       table_count: 1,
     };
-    const blocks = oecdDataframeDescribe.format!(output);
+    const blocks = absDataframeDescribe.format!(output);
     const text = (blocks[0] as { text: string }).text;
     expect(text).toContain('canvas-001');
     expect(text).toContain('spilled_abc');
@@ -117,7 +117,7 @@ describe('oecdDataframeDescribe', () => {
       tables: [],
       table_count: 0,
     };
-    const blocks = oecdDataframeDescribe.format!(output);
+    const blocks = absDataframeDescribe.format!(output);
     const text = (blocks[0] as { text: string }).text;
     expect(text).toContain('no tables staged');
   });

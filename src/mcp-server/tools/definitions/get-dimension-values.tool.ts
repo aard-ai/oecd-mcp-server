@@ -1,5 +1,5 @@
 /**
- * @fileoverview oecd_get_dimension_values — fetch valid codes for one dimension of a dataflow.
+ * @fileoverview abs_get_dimension_values — fetch valid codes for one dimension of a dataflow.
  * @module mcp-server/tools/definitions/get-dimension-values.tool
  */
 
@@ -9,13 +9,13 @@ import {
   getStructureService,
   isDataflowNotFound,
   parseFlowRef,
-} from '@/services/oecd-structure/oecd-structure-service.js';
-import type { OecdCode, OecdDataStructure } from '@/services/oecd-structure/types.js';
+} from '@/services/abs-structure/abs-structure-service.js';
+import type { AbsCode, AbsDataStructure } from '@/services/abs-structure/types.js';
 
-export const oecdGetDimensionValues = tool('oecd_get_dimension_values', {
+export const absGetDimensionValues = tool('abs_get_dimension_values', {
   description:
     'Fetch the valid codes and labels for one dimension of a dataflow. ' +
-    'Use to resolve human-readable names (countries, measures) to SDMX codes before querying with oecd_query_dataset. ' +
+    'Use to resolve human-readable names (countries, measures) to SDMX codes before querying with abs_query_dataset. ' +
     'Returns all valid codes — substring matching on the returned list narrows down the right code.',
   annotations: {
     readOnlyHint: true,
@@ -26,13 +26,13 @@ export const oecdGetDimensionValues = tool('oecd_get_dimension_values', {
     flow_ref: z
       .string()
       .describe(
-        'Full flow reference — e.g. "OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I". Obtain from oecd_search_datasets.',
+        'Full flow reference — e.g. "OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I". Obtain from abs_search_datasets.',
       ),
     dimension_id: z
       .string()
       .describe(
         'Dimension identifier to fetch codes for — e.g. "REF_AREA" or "MEASURE". ' +
-          'Obtain valid dimension IDs from oecd_get_dataset_info.',
+          'Obtain valid dimension IDs from abs_get_dataset_info.',
       ),
   }),
   output: z.object({
@@ -42,7 +42,7 @@ export const oecdGetDimensionValues = tool('oecd_get_dimension_values', {
       .array(
         z
           .object({
-            id: z.string().describe('SDMX code — use in the dimension key for oecd_query_dataset.'),
+            id: z.string().describe('SDMX code — use in the dimension key for abs_query_dataset.'),
             name: z.string().describe('Human-readable label for the code.'),
           })
           .describe('A valid SDMX code and its human-readable label.'),
@@ -63,14 +63,14 @@ export const oecdGetDimensionValues = tool('oecd_get_dimension_values', {
       reason: 'dataflow_not_found',
       code: JsonRpcErrorCode.NotFound,
       when: 'The flow_ref does not correspond to a known dataflow.',
-      recovery: 'Verify the flow_ref using oecd_search_datasets before calling this tool.',
+      recovery: 'Verify the flow_ref using abs_search_datasets before calling this tool.',
     },
     {
       reason: 'dimension_not_found',
       code: JsonRpcErrorCode.NotFound,
       when: "The dimension_id is not present in this dataflow's structure.",
       recovery:
-        'Inspect available dimensions first with oecd_get_dataset_info, ' +
+        'Inspect available dimensions first with abs_get_dataset_info, ' +
         'then use one of the returned dimension IDs.',
     },
   ],
@@ -91,7 +91,7 @@ export const oecdGetDimensionValues = tool('oecd_get_dimension_values', {
     });
 
     // Fetch the datastructure to find the codelist ref for this dimension
-    let dsd: OecdDataStructure;
+    let dsd: AbsDataStructure;
     try {
       dsd = await getStructureService().fetchDataStructure(input.flow_ref, ctx.signal);
     } catch (err) {
@@ -125,7 +125,7 @@ export const oecdGetDimensionValues = tool('oecd_get_dimension_values', {
         code_count: 0,
         notice:
           'This dimension has no fixed codelist — it accepts dynamic or free-form values. ' +
-          'Inspect actual data observations with oecd_query_dataset to discover valid values.',
+          'Inspect actual data observations with abs_query_dataset to discover valid values.',
         source: 'ABS' as const,
       };
     }
@@ -135,7 +135,7 @@ export const oecdGetDimensionValues = tool('oecd_get_dimension_values', {
     const clAgencyId = clCommaIdx >= 0 ? dim.codelistRef.slice(0, clCommaIdx) : parts.agencyId;
     const codelistId = clCommaIdx >= 0 ? dim.codelistRef.slice(clCommaIdx + 1) : dim.codelistRef;
 
-    const codes: OecdCode[] = await getStructureService().fetchCodelist(
+    const codes: AbsCode[] = await getStructureService().fetchCodelist(
       clAgencyId,
       codelistId,
       ctx.signal,

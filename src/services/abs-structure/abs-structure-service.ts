@@ -1,17 +1,17 @@
 /**
  * @fileoverview OECD SDMX structure service — wraps dataflow, datastructure, and codelist endpoints.
- * @module services/oecd-structure/oecd-structure-service
+ * @module services/abs-structure/abs-structure-service
  */
 
 import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import { withRetry } from '@cyanheads/mcp-ts-core/utils';
 import { getServerConfig } from '@/config/server-config.js';
 import type {
-  OecdCode,
-  OecdDataflow,
-  OecdDataStructure,
-  OecdDimension,
-  OecdTimeDimension,
+  AbsCode,
+  AbsDataflow,
+  AbsDataStructure,
+  AbsDimension,
+  AbsTimeDimension,
 } from './types.js';
 
 const STRUCTURE_ACCEPT = 'application/vnd.sdmx.structure+json;version=1.0';
@@ -97,10 +97,10 @@ async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
   }
 }
 
-let _instance: OecdStructureService | undefined;
+let _instance: AbsStructureService | undefined;
 
 /** Service for fetching OECD SDMX structural metadata. */
-export class OecdStructureService {
+export class AbsStructureService {
   private readonly baseUrl: string;
 
   constructor(baseUrl: string) {
@@ -111,7 +111,7 @@ export class OecdStructureService {
    * Fetch all dataflows, optionally filtered by agency.
    * Uses `GET /dataflow/{agencyID}` or `GET /dataflow` for all agencies.
    */
-  async fetchDataflows(agencyId?: string, signal?: AbortSignal): Promise<OecdDataflow[]> {
+  async fetchDataflows(agencyId?: string, signal?: AbortSignal): Promise<AbsDataflow[]> {
     if (agencyId !== undefined && !SDMX_ID_SAFE.test(agencyId)) {
       throw serviceUnavailable(`Invalid agency identifier: ${agencyId}`, { agencyId });
     }
@@ -133,7 +133,7 @@ export class OecdStructureService {
    * Fetch the datastructure for a flow ref.
    * Uses `GET /datastructure/{agencyID}/{dsdID}`.
    */
-  async fetchDataStructure(flowRef: string, signal?: AbortSignal): Promise<OecdDataStructure> {
+  async fetchDataStructure(flowRef: string, signal?: AbortSignal): Promise<AbsDataStructure> {
     const parts = parseFlowRef(flowRef);
     if (!parts) {
       throw new Error(`Invalid flow_ref format: ${flowRef}`);
@@ -160,7 +160,7 @@ export class OecdStructureService {
     agencyId: string,
     codelistId: string,
     signal?: AbortSignal,
-  ): Promise<OecdCode[]> {
+  ): Promise<AbsCode[]> {
     // Both IDs are derived from upstream DSD responses, but validate as a safety net
     // before embedding in the URL path.
     if (!SDMX_ID_SAFE.test(agencyId) || !SDMX_ID_SAFE.test(codelistId)) {
@@ -186,11 +186,11 @@ export class OecdStructureService {
 
 export function initStructureService(): void {
   const config = getServerConfig();
-  _instance = new OecdStructureService(config.baseUrl);
+  _instance = new AbsStructureService(config.baseUrl);
 }
 
-export function getStructureService(): OecdStructureService {
-  if (!_instance) throw new Error('OecdStructureService not initialized');
+export function getStructureService(): AbsStructureService {
+  if (!_instance) throw new Error('AbsStructureService not initialized');
   return _instance;
 }
 
@@ -213,12 +213,12 @@ function dsdIdFromStructureUrn(urn: string): string | undefined {
   return paren >= 0 ? dsdPart.slice(0, paren) : dsdPart;
 }
 
-function parseDataflows(data: unknown): OecdDataflow[] {
+function parseDataflows(data: unknown): AbsDataflow[] {
   const root = data as Record<string, unknown>;
   const structures = root?.data as Record<string, unknown> | undefined;
   const rawFlows = (structures?.dataflows ?? []) as Array<Record<string, unknown>>;
 
-  return rawFlows.map((f): OecdDataflow => {
+  return rawFlows.map((f): AbsDataflow => {
     const agencyId = String(f.agencyID ?? '');
     const rawId = String(f.id ?? '');
 
@@ -269,7 +269,7 @@ function parseDataStructure(
   flowRef: string,
   agencyId: string,
   dsdId: string,
-): OecdDataStructure {
+): AbsDataStructure {
   const root = data as Record<string, unknown>;
   const structures = root?.data as Record<string, unknown> | undefined;
   const rawDsds = (structures?.dataStructures ?? []) as Array<Record<string, unknown>>;
@@ -292,7 +292,7 @@ function parseDataStructure(
   const nonProduction = annotations.some((a) => String(a.id ?? '') === 'NonProductionDataflow');
 
   const dimensions = rawDims
-    .map((d): OecdDimension => {
+    .map((d): AbsDimension => {
       const nameProp = d.name as Record<string, string> | string | undefined;
       const name =
         typeof nameProp === 'string'
@@ -331,7 +331,7 @@ function parseDataStructure(
     })
     .sort((a, b) => a.position - b.position);
 
-  let timeDimension: OecdTimeDimension | undefined;
+  let timeDimension: AbsTimeDimension | undefined;
   if (rawTimeDim) {
     const nameProp = rawTimeDim.name as Record<string, string> | string | undefined;
     const name =
@@ -355,7 +355,7 @@ function parseDataStructure(
   };
 }
 
-function parseCodelist(data: unknown): OecdCode[] {
+function parseCodelist(data: unknown): AbsCode[] {
   const root = data as Record<string, unknown>;
   const structures = root?.data as Record<string, unknown> | undefined;
   const rawCls = (structures?.codelists ?? []) as Array<Record<string, unknown>>;
@@ -363,7 +363,7 @@ function parseCodelist(data: unknown): OecdCode[] {
   if (!cl) return [];
 
   const rawCodes = (cl.codes ?? []) as Array<Record<string, unknown>>;
-  return rawCodes.map((c): OecdCode => {
+  return rawCodes.map((c): AbsCode => {
     const nameProp = c.name as Record<string, string> | string | undefined;
     const name =
       typeof nameProp === 'string'

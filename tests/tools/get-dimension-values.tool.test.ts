@@ -1,13 +1,13 @@
 /**
- * @fileoverview Tests for oecd_get_dimension_values tool.
+ * @fileoverview Tests for abs_get_dimension_values tool.
  * @module tests/tools/get-dimension-values.tool.test
  */
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { createMockContext } from '@cyanheads/mcp-ts-core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { oecdGetDimensionValues } from '@/mcp-server/tools/definitions/get-dimension-values.tool.js';
-import { initStructureService } from '@/services/oecd-structure/oecd-structure-service.js';
+import { absGetDimensionValues } from '@/mcp-server/tools/definitions/get-dimension-values.tool.js';
+import { initStructureService } from '@/services/abs-structure/abs-structure-service.js';
 
 const FAKE_BASE = 'https://fake.oecd.test';
 
@@ -63,11 +63,11 @@ const CODELIST_RESPONSE = {
   },
 };
 
-describe('oecdGetDimensionValues', () => {
+describe('absGetDimensionValues', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    process.env.OECD_BASE_URL = FAKE_BASE;
-    process.env.OECD_TIMEOUT_MS = '5000';
+    process.env.ABS_BASE_URL = FAKE_BASE;
+    process.env.ABS_TIMEOUT_MS = '5000';
     initStructureService();
   });
 
@@ -89,12 +89,12 @@ describe('oecdGetDimensionValues', () => {
         }),
     );
 
-    const ctx = createMockContext({ errors: oecdGetDimensionValues.errors });
-    const input = oecdGetDimensionValues.input.parse({
+    const ctx = createMockContext({ errors: absGetDimensionValues.errors });
+    const input = absGetDimensionValues.input.parse({
       flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
       dimension_id: 'FREQ',
     });
-    const result = await oecdGetDimensionValues.handler(input, ctx);
+    const result = await absGetDimensionValues.handler(input, ctx);
 
     expect(result.source).toBe('ABS');
     expect(result.code_count).toBe(3);
@@ -115,12 +115,12 @@ describe('oecdGetDimensionValues', () => {
       }),
     );
 
-    const ctx = createMockContext({ errors: oecdGetDimensionValues.errors });
-    const input = oecdGetDimensionValues.input.parse({
+    const ctx = createMockContext({ errors: absGetDimensionValues.errors });
+    const input = absGetDimensionValues.input.parse({
       flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
       dimension_id: 'MEASURE',
     });
-    const result = await oecdGetDimensionValues.handler(input, ctx);
+    const result = await absGetDimensionValues.handler(input, ctx);
 
     expect(result.code_count).toBe(0);
     expect(result.codes).toHaveLength(0);
@@ -129,12 +129,12 @@ describe('oecdGetDimensionValues', () => {
   });
 
   it('throws ctx.fail(dataflow_not_found) for malformed flow_ref', async () => {
-    const ctx = createMockContext({ errors: oecdGetDimensionValues.errors });
-    const input = oecdGetDimensionValues.input.parse({
+    const ctx = createMockContext({ errors: absGetDimensionValues.errors });
+    const input = absGetDimensionValues.input.parse({
       flow_ref: 'BAD',
       dimension_id: 'FREQ',
     });
-    await expect(oecdGetDimensionValues.handler(input, ctx)).rejects.toMatchObject({
+    await expect(absGetDimensionValues.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.NotFound,
       data: { reason: 'dataflow_not_found' },
     });
@@ -152,12 +152,12 @@ describe('oecdGetDimensionValues', () => {
         text: () => Promise.resolve('{}'),
       }),
     );
-    const ctx = createMockContext({ errors: oecdGetDimensionValues.errors });
-    const input = oecdGetDimensionValues.input.parse({
+    const ctx = createMockContext({ errors: absGetDimensionValues.errors });
+    const input = absGetDimensionValues.input.parse({
       flow_ref: 'OECD.SDD.NAD,DSD_MISSING@DF_MISSING',
       dimension_id: 'FREQ',
     });
-    await expect(oecdGetDimensionValues.handler(input, ctx)).rejects.toMatchObject({
+    await expect(absGetDimensionValues.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.NotFound,
       data: { reason: 'dataflow_not_found' },
     });
@@ -172,12 +172,12 @@ describe('oecdGetDimensionValues', () => {
         text: () => Promise.resolve(''),
       }),
     );
-    const ctx = createMockContext({ errors: oecdGetDimensionValues.errors });
-    const input = oecdGetDimensionValues.input.parse({
+    const ctx = createMockContext({ errors: absGetDimensionValues.errors });
+    const input = absGetDimensionValues.input.parse({
       flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
       dimension_id: 'NONEXISTENT',
     });
-    await expect(oecdGetDimensionValues.handler(input, ctx)).rejects.toMatchObject({
+    await expect(absGetDimensionValues.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.NotFound,
       data: { reason: 'dimension_not_found' },
     });
@@ -194,7 +194,7 @@ describe('oecdGetDimensionValues', () => {
       code_count: 2,
       source: 'OECD' as const,
     };
-    const blocks = oecdGetDimensionValues.format!(output);
+    const blocks = absGetDimensionValues.format!(output);
     const text = (blocks[0] as { text: string }).text;
     expect(text).toContain('FREQ');
     expect(text).toContain('Annual');
@@ -210,10 +210,10 @@ describe('oecdGetDimensionValues', () => {
       code_count: 0,
       notice:
         'This dimension has no fixed codelist — it accepts dynamic or free-form values. ' +
-        'Inspect actual data observations with oecd_query_dataset to discover valid values.',
+        'Inspect actual data observations with abs_query_dataset to discover valid values.',
       source: 'OECD' as const,
     };
-    const blocks = oecdGetDimensionValues.format!(output);
+    const blocks = absGetDimensionValues.format!(output);
     const text = (blocks[0] as { text: string }).text;
     expect(text).toContain('DD_ID');
     expect(text).toContain('no fixed codelist');

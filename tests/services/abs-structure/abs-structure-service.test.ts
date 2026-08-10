@@ -1,15 +1,15 @@
 /**
- * @fileoverview Tests for OecdStructureService — parseFlowRef, initStructureService, fetchDataflows/DataStructure/Codelist.
- * @module tests/services/oecd-structure/oecd-structure-service.test
+ * @fileoverview Tests for AbsStructureService — parseFlowRef, initStructureService, fetchDataflows/DataStructure/Codelist.
+ * @module tests/services/abs-structure/abs-structure-service.test
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getStructureService,
   initStructureService,
-  OecdStructureService,
+  AbsStructureService,
   parseFlowRef,
-} from '@/services/oecd-structure/oecd-structure-service.js';
+} from '@/services/abs-structure/abs-structure-service.js';
 
 // ── parseFlowRef ──────────────────────────────────────────────────────────────
 
@@ -97,7 +97,7 @@ const MOCK_DATAFLOWS_RESPONSE = {
   },
 };
 
-describe('OecdStructureService.fetchDataflows', () => {
+describe('AbsStructureService.fetchDataflows', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -112,7 +112,7 @@ describe('OecdStructureService.fetchDataflows', () => {
     );
 
     // Re-init with a fake base URL so config isn't needed
-    const svc = new OecdStructureService('https://fake.oecd.test');
+    const svc = new AbsStructureService('https://fake.oecd.test');
     const flows = await svc.fetchDataflows();
 
     expect(flows).toHaveLength(4);
@@ -160,7 +160,7 @@ describe('OecdStructureService.fetchDataflows', () => {
       }),
     );
 
-    const svc = new OecdStructureService('https://fake.oecd.test');
+    const svc = new AbsStructureService('https://fake.oecd.test');
     await expect(svc.fetchDataflows()).rejects.toThrow();
   });
 });
@@ -207,7 +207,7 @@ const MOCK_DATASTRUCTURE_RESPONSE = {
   },
 };
 
-describe('OecdStructureService.fetchDataStructure', () => {
+describe('AbsStructureService.fetchDataStructure', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -221,7 +221,7 @@ describe('OecdStructureService.fetchDataStructure', () => {
       }),
     );
 
-    const svc = new OecdStructureService('https://fake.oecd.test');
+    const svc = new AbsStructureService('https://fake.oecd.test');
     const dsd = await svc.fetchDataStructure('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
 
     expect(dsd.dimensions).toHaveLength(2);
@@ -244,14 +244,14 @@ describe('OecdStructureService.fetchDataStructure', () => {
       }),
     );
 
-    const svc = new OecdStructureService('https://fake.oecd.test');
+    const svc = new AbsStructureService('https://fake.oecd.test');
     await expect(svc.fetchDataStructure('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I')).rejects.toThrow(
       'DataStructure not found',
     );
   });
 
   it('throws on invalid flow_ref format', async () => {
-    const svc = new OecdStructureService('https://fake.oecd.test');
+    const svc = new AbsStructureService('https://fake.oecd.test');
     await expect(svc.fetchDataStructure('bad-format')).rejects.toThrow('Invalid flow_ref');
   });
 });
@@ -271,7 +271,7 @@ const MOCK_CODELIST_RESPONSE = {
   },
 };
 
-describe('OecdStructureService.fetchCodelist', () => {
+describe('AbsStructureService.fetchCodelist', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -285,7 +285,7 @@ describe('OecdStructureService.fetchCodelist', () => {
       }),
     );
 
-    const svc = new OecdStructureService('https://fake.oecd.test');
+    const svc = new AbsStructureService('https://fake.oecd.test');
     const codes = await svc.fetchCodelist('OECD', 'CL_FREQ');
 
     expect(codes).toHaveLength(2);
@@ -302,7 +302,7 @@ describe('OecdStructureService.fetchCodelist', () => {
       }),
     );
 
-    const svc = new OecdStructureService('https://fake.oecd.test');
+    const svc = new AbsStructureService('https://fake.oecd.test');
     const codes = await svc.fetchCodelist('OECD', 'CL_EMPTY');
     expect(codes).toHaveLength(0);
   });
@@ -316,7 +316,7 @@ describe('OecdStructureService.fetchCodelist', () => {
       }),
     );
 
-    const svc = new OecdStructureService('https://fake.oecd.test');
+    const svc = new AbsStructureService('https://fake.oecd.test');
     const codes = await svc.fetchCodelist('OECD', 'CL_MISSING');
     expect(codes).toHaveLength(0);
   });
@@ -327,10 +327,10 @@ describe('OecdStructureService.fetchCodelist', () => {
 describe('initStructureService / getStructureService', () => {
   it('getStructureService returns instance after init', () => {
     // Stub env so parseEnvConfig succeeds
-    process.env.OECD_BASE_URL = 'https://sdmx.oecd.org/public/rest';
-    process.env.OECD_TIMEOUT_MS = '30000';
+    process.env.ABS_BASE_URL = 'https://sdmx.oecd.org/public/rest';
+    process.env.ABS_TIMEOUT_MS = '30000';
     initStructureService();
     const svc = getStructureService();
-    expect(svc).toBeInstanceOf(OecdStructureService);
+    expect(svc).toBeInstanceOf(AbsStructureService);
   });
 });

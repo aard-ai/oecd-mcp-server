@@ -1,5 +1,5 @@
 /**
- * @fileoverview oecd://dataflow/{agency_id}/{flow_id} resource — dimension metadata for a single dataflow.
+ * @fileoverview abs://dataflow/{agency_id}/{flow_id} resource — dimension metadata for a single dataflow.
  * @module mcp-server/resources/definitions/dataflow.resource
  */
 
@@ -9,15 +9,15 @@ import {
   getStructureService,
   isDataflowNotFound,
   parseFlowRef,
-} from '@/services/oecd-structure/oecd-structure-service.js';
-import type { OecdDataStructure } from '@/services/oecd-structure/types.js';
+} from '@/services/abs-structure/abs-structure-service.js';
+import type { AbsDataStructure } from '@/services/abs-structure/types.js';
 
-export const oecdDataflowResource = resource('oecd://dataflow/{agency_id}/{flow_id}', {
-  name: 'oecd-dataflow',
+export const absDataflowResource = resource('abs://dataflow/{agency_id}/{flow_id}', {
+  name: 'abs-dataflow',
   description:
-    'Dimension metadata for a single OECD dataflow — same content as oecd_get_dataset_info. ' +
+    'Dimension metadata for a single OECD dataflow — same content as abs_get_dataset_info. ' +
     '{flow_id} is the combined {dsd_id}@{df_id} string with @ percent-encoded as %40 in the URI. ' +
-    'Example: oecd://dataflow/OECD.SDD.NAD/DSD_NAAG%40DF_NAAG_I',
+    'Example: abs://dataflow/OECD.SDD.NAD/DSD_NAAG%40DF_NAAG_I',
   mimeType: 'application/json',
   params: z.object({
     agency_id: z.string().describe('Agency identifier — e.g. OECD.SDD.NAD.'),
@@ -50,12 +50,12 @@ export const oecdDataflowResource = resource('oecd://dataflow/{agency_id}/{flow_
       })
       .optional()
       .describe(
-        'Time dimension, if present — used for startPeriod/endPeriod filtering in oecd_query_dataset.',
+        'Time dimension, if present — used for startPeriod/endPeriod filtering in abs_query_dataset.',
       ),
     key_example: z
       .string()
       .describe(
-        'Dot-delimited key with all segments empty (wildcards). Replace segments with codes from oecd_get_dimension_values.',
+        'Dot-delimited key with all segments empty (wildcards). Replace segments with codes from abs_get_dimension_values.',
       ),
     non_production: z
       .boolean()
@@ -78,7 +78,7 @@ export const oecdDataflowResource = resource('oecd://dataflow/{agency_id}/{flow_
 
     ctx.log.info('Fetching dataflow resource', { flowRef });
 
-    let dsd: OecdDataStructure;
+    let dsd: AbsDataStructure;
     try {
       dsd = await getStructureService().fetchDataStructure(flowRef, ctx.signal);
     } catch (err) {

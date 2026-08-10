@@ -1,13 +1,13 @@
 /**
- * @fileoverview Tests for oecd_list_agencies tool.
+ * @fileoverview Tests for abs_list_agencies tool.
  * @module tests/tools/list-agencies.tool.test
  */
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { createMockContext } from '@cyanheads/mcp-ts-core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { oecdListAgencies } from '@/mcp-server/tools/definitions/list-agencies.tool.js';
-import { initStructureService } from '@/services/oecd-structure/oecd-structure-service.js';
+import { absListAgencies } from '@/mcp-server/tools/definitions/list-agencies.tool.js';
+import { initStructureService } from '@/services/abs-structure/abs-structure-service.js';
 
 const FAKE_BASE = 'https://fake.oecd.test';
 
@@ -54,18 +54,18 @@ const DATAFLOWS_RESPONSE = {
   },
 };
 
-describe('oecdListAgencies', () => {
+describe('absListAgencies', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    process.env.OECD_BASE_URL = FAKE_BASE;
-    process.env.OECD_TIMEOUT_MS = '5000';
+    process.env.ABS_BASE_URL = FAKE_BASE;
+    process.env.ABS_TIMEOUT_MS = '5000';
     initStructureService();
   });
 
   it('returns aggregated agency counts', async () => {
     setupMockFetch(DATAFLOWS_RESPONSE);
-    const ctx = createMockContext({ errors: oecdListAgencies.errors });
-    const result = await oecdListAgencies.handler({}, ctx);
+    const ctx = createMockContext({ errors: absListAgencies.errors });
+    const result = await absListAgencies.handler({}, ctx);
 
     expect(result.source).toBe('ABS');
     expect(result.total_dataflows).toBe(3);
@@ -77,8 +77,8 @@ describe('oecdListAgencies', () => {
 
   it('throws ctx.fail(upstream_error) when fetch fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network failure')));
-    const ctx = createMockContext({ errors: oecdListAgencies.errors });
-    await expect(oecdListAgencies.handler({}, ctx)).rejects.toMatchObject({
+    const ctx = createMockContext({ errors: absListAgencies.errors });
+    await expect(absListAgencies.handler({}, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.ServiceUnavailable,
       data: { reason: 'upstream_error' },
     });
@@ -94,7 +94,7 @@ describe('oecdListAgencies', () => {
       total_dataflows: 600,
       source: 'OECD' as const,
     };
-    const blocks = oecdListAgencies.format!(output);
+    const blocks = absListAgencies.format!(output);
     expect(blocks).toHaveLength(1);
     const text = (blocks[0] as { text: string }).text;
     expect(text).toContain('OECD.SDD.NAD');

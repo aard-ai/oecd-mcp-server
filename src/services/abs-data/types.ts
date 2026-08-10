@@ -1,6 +1,6 @@
 /**
  * @fileoverview Domain types for the OECD SDMX data API.
- * @module services/oecd-data/types
+ * @module services/abs-data/types
  */
 
 /** A decoded observation row — all dimension values resolved to human-readable labels. */
@@ -14,7 +14,7 @@ export interface DecodedRow {
 }
 
 /** Result of an OECD data query. */
-export interface OecdDataResult {
+export interface AbsDataResult {
   rowCount: number;
   rows: DecodedRow[];
   source: 'ABS';

@@ -1,10 +1,10 @@
 /**
  * @fileoverview Domain types for the OECD SDMX structure API.
- * @module services/oecd-structure/types
+ * @module services/abs-structure/types
  */
 
 /** A single OECD dataflow entry from the structure API. */
-export interface OecdDataflow {
+export interface AbsDataflow {
   /** Agency identifier — e.g. `OECD.SDD.NAD`. */
   agencyId: string;
   /** Datastructure identifier — e.g. `DSD_NAAG`. */
@@ -20,7 +20,7 @@ export interface OecdDataflow {
 }
 
 /** A dimension of a datastructure. */
-export interface OecdDimension {
+export interface AbsDimension {
   /** Codelist reference, if available — e.g. `OECD.SDD.NAD,CL_AREA`. */
   codelistRef?: string | undefined;
   /** Dimension identifier — e.g. `REF_AREA`. */
@@ -32,24 +32,24 @@ export interface OecdDimension {
 }
 
 /** A time dimension — always the last position. */
-export interface OecdTimeDimension {
+export interface AbsTimeDimension {
   id: string;
   name: string;
   position: number;
 }
 
 /** Datastructure metadata for a dataflow. */
-export interface OecdDataStructure {
+export interface AbsDataStructure {
   agencyId: string;
-  dimensions: OecdDimension[];
+  dimensions: AbsDimension[];
   dsdId: string;
   flowRef: string;
   nonProduction: boolean;
-  timeDimension?: OecdTimeDimension | undefined;
+  timeDimension?: AbsTimeDimension | undefined;
 }
 
 /** A single code in a codelist. */
-export interface OecdCode {
+export interface AbsCode {
   /** Code identifier — e.g. `USA`. */
   id: string;
   /** Human-readable name. */

@@ -1,14 +1,14 @@
 /**
- * @fileoverview Tests for oecd_query_dataset tool — including DataCanvas spillover path.
+ * @fileoverview Tests for abs_query_dataset tool — including DataCanvas spillover path.
  * @module tests/tools/query-dataset.tool.test
  */
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { createMockContext } from '@cyanheads/mcp-ts-core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { oecdQueryDataset } from '@/mcp-server/tools/definitions/query-dataset.tool.js';
+import { absQueryDataset } from '@/mcp-server/tools/definitions/query-dataset.tool.js';
 import { setCanvas } from '@/services/canvas-accessor/canvas-accessor.js';
-import { initDataService } from '@/services/oecd-data/oecd-data-service.js';
+import { initDataService } from '@/services/abs-data/abs-data-service.js';
 
 const FAKE_BASE = 'https://fake.oecd.test';
 
@@ -64,11 +64,11 @@ const EMPTY_DATA_RESPONSE = JSON.stringify({
   },
 });
 
-describe('oecdQueryDataset', () => {
+describe('absQueryDataset', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    process.env.OECD_BASE_URL = FAKE_BASE;
-    process.env.OECD_TIMEOUT_MS = '5000';
+    process.env.ABS_BASE_URL = FAKE_BASE;
+    process.env.ABS_TIMEOUT_MS = '5000';
     initDataService();
     // Default: no canvas
     setCanvas(undefined);
@@ -84,14 +84,14 @@ describe('oecdQueryDataset', () => {
       }),
     );
 
-    const ctx = createMockContext({ errors: oecdQueryDataset.errors });
-    const input = oecdQueryDataset.input.parse({
+    const ctx = createMockContext({ errors: absQueryDataset.errors });
+    const input = absQueryDataset.input.parse({
       flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
       key: 'A.USA..',
       start_period: '2021',
       end_period: '2022',
     });
-    const result = await oecdQueryDataset.handler(input, ctx);
+    const result = await absQueryDataset.handler(input, ctx);
 
     expect(result.source).toBe('ABS');
     expect(result.row_count).toBe(2);
@@ -109,9 +109,9 @@ describe('oecdQueryDataset', () => {
   });
 
   it('throws ctx.fail(invalid_flow_ref) for malformed flow_ref', async () => {
-    const ctx = createMockContext({ errors: oecdQueryDataset.errors });
-    const input = oecdQueryDataset.input.parse({ flow_ref: 'BAD', key: '.' });
-    await expect(oecdQueryDataset.handler(input, ctx)).rejects.toMatchObject({
+    const ctx = createMockContext({ errors: absQueryDataset.errors });
+    const input = absQueryDataset.input.parse({ flow_ref: 'BAD', key: '.' });
+    await expect(absQueryDataset.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.ValidationError,
       data: { reason: 'invalid_flow_ref' },
     });
@@ -127,12 +127,12 @@ describe('oecdQueryDataset', () => {
           Promise.resolve('Could not find Dataflow and/or DSD related with this data request'),
       }),
     );
-    const ctx = createMockContext({ errors: oecdQueryDataset.errors });
-    const input = oecdQueryDataset.input.parse({
+    const ctx = createMockContext({ errors: absQueryDataset.errors });
+    const input = absQueryDataset.input.parse({
       flow_ref: 'OECD.SDD.NAD,DSD_MISSING@DF_MISSING',
       key: '.',
     });
-    await expect(oecdQueryDataset.handler(input, ctx)).rejects.toMatchObject({
+    await expect(absQueryDataset.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.NotFound,
       data: { reason: 'dataflow_not_found' },
     });
@@ -147,12 +147,12 @@ describe('oecdQueryDataset', () => {
         text: () => Promise.resolve(EMPTY_DATA_RESPONSE),
       }),
     );
-    const ctx = createMockContext({ errors: oecdQueryDataset.errors });
-    const input = oecdQueryDataset.input.parse({
+    const ctx = createMockContext({ errors: absQueryDataset.errors });
+    const input = absQueryDataset.input.parse({
       flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
       key: 'A.ZZZ..',
     });
-    await expect(oecdQueryDataset.handler(input, ctx)).rejects.toMatchObject({
+    await expect(absQueryDataset.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.NotFound,
       data: { reason: 'no_results' },
     });
@@ -167,12 +167,12 @@ describe('oecdQueryDataset', () => {
         text: () => Promise.resolve('Invalid structure: data — Invalid key format'),
       }),
     );
-    const ctx = createMockContext({ errors: oecdQueryDataset.errors });
-    const input = oecdQueryDataset.input.parse({
+    const ctx = createMockContext({ errors: absQueryDataset.errors });
+    const input = absQueryDataset.input.parse({
       flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
       key: 'GARBAGE_KEY',
     });
-    await expect(oecdQueryDataset.handler(input, ctx)).rejects.toMatchObject({
+    await expect(absQueryDataset.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.ValidationError,
       data: { reason: 'invalid_key' },
     });
@@ -238,8 +238,8 @@ describe('oecdQueryDataset', () => {
       };
     });
 
-    const ctx = createMockContext({ errors: oecdQueryDataset.errors });
-    const input = oecdQueryDataset.input.parse({
+    const ctx = createMockContext({ errors: absQueryDataset.errors });
+    const input = absQueryDataset.input.parse({
       flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
       key: 'A.USA..',
       start_period: '2021',
@@ -250,7 +250,7 @@ describe('oecdQueryDataset', () => {
     // the tool attempts spillover. With only 2 rows the real spillover won't
     // actually spill (100_000 char budget), so we test the no-spill path via
     // the canvas being set but small result fitting inline.
-    const result = await oecdQueryDataset.handler(input, ctx);
+    const result = await absQueryDataset.handler(input, ctx);
     // Small result (2 rows, well under 100k chars) → spillover returns spilled:false
     // This is fine: the canvas path is entered but the result fits inline.
     expect(result.source).toBe('ABS');
@@ -267,7 +267,7 @@ describe('oecdQueryDataset', () => {
       query_end_period: '2022',
       source: 'OECD' as const,
     };
-    const blocks = oecdQueryDataset.format!(output);
+    const blocks = absQueryDataset.format!(output);
     const text = (blocks[0] as { text: string }).text;
     expect(text).toContain('OECD Dataset Query');
     expect(text).toContain('1 observations');
@@ -288,10 +288,10 @@ describe('oecdQueryDataset', () => {
       truncated: true as const,
       source: 'OECD' as const,
     };
-    const blocks = oecdQueryDataset.format!(output);
+    const blocks = absQueryDataset.format!(output);
     const text = (blocks[0] as { text: string }).text;
     expect(text).toContain('canvas-001');
-    expect(text).toContain('oecd_dataframe_query');
+    expect(text).toContain('abs_dataframe_query');
     expect(text).toContain('500 observations');
     expect(text).toContain('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
   });

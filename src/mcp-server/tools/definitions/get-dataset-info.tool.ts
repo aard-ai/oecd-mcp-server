@@ -1,5 +1,5 @@
 /**
- * @fileoverview oecd_get_dataset_info — fetch dimensions and key construction info for a dataflow.
+ * @fileoverview abs_get_dataset_info — fetch dimensions and key construction info for a dataflow.
  * @module mcp-server/tools/definitions/get-dataset-info.tool
  */
 
@@ -9,14 +9,14 @@ import {
   getStructureService,
   isDataflowNotFound,
   parseFlowRef,
-} from '@/services/oecd-structure/oecd-structure-service.js';
-import type { OecdDataStructure } from '@/services/oecd-structure/types.js';
+} from '@/services/abs-structure/abs-structure-service.js';
+import type { AbsDataStructure } from '@/services/abs-structure/types.js';
 
-export const oecdGetDatasetInfo = tool('oecd_get_dataset_info', {
+export const absGetDatasetInfo = tool('abs_get_dataset_info', {
   description:
     "Fetch a dataflow's dimensions, their order, and how to construct a query key. " +
     'Returns per-dimension names, codelist references, and position in the dot-delimited key. ' +
-    'Required before calling oecd_query_dataset to understand key structure.',
+    'Required before calling abs_query_dataset to understand key structure.',
   annotations: {
     readOnlyHint: true,
     idempotentHint: true,
@@ -27,7 +27,7 @@ export const oecdGetDatasetInfo = tool('oecd_get_dataset_info', {
       .string()
       .describe(
         'Full flow reference in the form {agencyID},{dsd_id}@{df_id} — ' +
-          'e.g. "OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I". Obtain from oecd_search_datasets.',
+          'e.g. "OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I". Obtain from abs_search_datasets.',
       ),
   }),
   output: z.object({
@@ -47,7 +47,7 @@ export const oecdGetDatasetInfo = tool('oecd_get_dataset_info', {
               .string()
               .optional()
               .describe(
-                'Codelist reference in the form {agencyID},{codelistID} — use with oecd_get_dimension_values.',
+                'Codelist reference in the form {agencyID},{codelistID} — use with abs_get_dimension_values.',
               ),
           })
           .describe('A dataflow dimension with its key position and codelist reference.'),
@@ -60,12 +60,12 @@ export const oecdGetDatasetInfo = tool('oecd_get_dataset_info', {
         position: z.number().describe('Position after all regular dimensions.'),
       })
       .optional()
-      .describe('Time dimension — used for startPeriod/endPeriod filtering in oecd_query_dataset.'),
+      .describe('Time dimension — used for startPeriod/endPeriod filtering in abs_query_dataset.'),
     key_example: z
       .string()
       .describe(
         'Example dot-delimited key with wildcards — each dot corresponds to one dimension in position order. ' +
-          'Empty segments are wildcards. Replace with actual codes from oecd_get_dimension_values.',
+          'Empty segments are wildcards. Replace with actual codes from abs_get_dimension_values.',
       ),
     non_production: z
       .boolean()
@@ -78,7 +78,7 @@ export const oecdGetDatasetInfo = tool('oecd_get_dataset_info', {
       code: JsonRpcErrorCode.ValidationError,
       when: 'The flow_ref parameter does not match the expected {agencyID},{dsd_id}@{df_id} format.',
       recovery:
-        'Obtain valid flow_ref values from oecd_search_datasets. ' +
+        'Obtain valid flow_ref values from abs_search_datasets. ' +
         'The format is {agencyID},{dsd_id}@{df_id}, e.g. "OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I".',
     },
     {
@@ -86,7 +86,7 @@ export const oecdGetDatasetInfo = tool('oecd_get_dataset_info', {
       code: JsonRpcErrorCode.NotFound,
       when: 'No datastructure was found for the provided flow_ref.',
       recovery:
-        'Verify the flow_ref with oecd_search_datasets. ' +
+        'Verify the flow_ref with abs_search_datasets. ' +
         'The dataflow may have been renamed or removed.',
     },
   ],
@@ -103,7 +103,7 @@ export const oecdGetDatasetInfo = tool('oecd_get_dataset_info', {
 
     ctx.log.info('Fetching OECD datastructure', { flowRef: input.flow_ref });
 
-    let dsd: OecdDataStructure;
+    let dsd: AbsDataStructure;
     try {
       dsd = await getStructureService().fetchDataStructure(input.flow_ref, ctx.signal);
     } catch (err) {
@@ -171,7 +171,7 @@ export const oecdGetDatasetInfo = tool('oecd_get_dataset_info', {
       dimTable.join('\n'),
       '',
       `**Key example (all wildcards):** \`${result.key_example || '.'}\``,
-      'Replace empty segments with codes from oecd_get_dimension_values.',
+      'Replace empty segments with codes from abs_get_dimension_values.',
       '',
       `Source: ${result.source}`,
     ];

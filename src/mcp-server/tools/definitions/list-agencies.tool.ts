@@ -1,17 +1,17 @@
 /**
- * @fileoverview oecd_list_agencies — list OECD SDMX agencies and their dataflow counts.
+ * @fileoverview abs_list_agencies — list OECD SDMX agencies and their dataflow counts.
  * @module mcp-server/tools/definitions/list-agencies.tool
  */
 
 import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { getStructureService } from '@/services/oecd-structure/oecd-structure-service.js';
-import type { OecdDataflow } from '@/services/oecd-structure/types.js';
+import { getStructureService } from '@/services/abs-structure/abs-structure-service.js';
+import type { AbsDataflow } from '@/services/abs-structure/types.js';
 
-export const oecdListAgencies = tool('oecd_list_agencies', {
+export const absListAgencies = tool('abs_list_agencies', {
   description:
     'List OECD SDMX agencies and the number of dataflows each publishes. ' +
-    'Use to discover agency IDs before filtering oecd_search_datasets by department.',
+    'Use to discover agency IDs before filtering abs_search_datasets by department.',
   annotations: {
     readOnlyHint: true,
     idempotentHint: true,
@@ -45,7 +45,7 @@ export const oecdListAgencies = tool('oecd_list_agencies', {
 
   async handler(_input, ctx) {
     ctx.log.info('Fetching all OECD dataflows to tally agencies');
-    let dataflows: OecdDataflow[];
+    let dataflows: AbsDataflow[];
     try {
       dataflows = await getStructureService().fetchDataflows(undefined, ctx.signal);
     } catch (err) {

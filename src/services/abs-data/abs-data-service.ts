@@ -1,12 +1,12 @@
 /**
  * @fileoverview OECD SDMX data service — wraps the observations endpoint and decodes SDMX-JSON v2.
- * @module services/oecd-data/oecd-data-service
+ * @module services/abs-data/abs-data-service
  */
 
 import { notFound, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import { withRetry } from '@cyanheads/mcp-ts-core/utils';
 import { getServerConfig } from '@/config/server-config.js';
-import { parseFlowRef } from '@/services/oecd-structure/oecd-structure-service.js';
+import { parseFlowRef } from '@/services/abs-structure/abs-structure-service.js';
 
 /**
  * Allowed characters in an SDMX dimension key segment value.
@@ -16,7 +16,7 @@ import { parseFlowRef } from '@/services/oecd-structure/oecd-structure-service.j
  */
 const SDMX_KEY_SAFE = /^[A-Za-z0-9._+%-]*$/;
 
-import type { DecodedRow, OecdDataResult } from './types.js';
+import type { DecodedRow, AbsDataResult } from './types.js';
 
 const DATA_ACCEPT = 'application/vnd.sdmx.data+json;version=2.0';
 // OECD's HTTP/2 endpoint requires Accept-Language to avoid HTTP 500 responses
@@ -52,10 +52,10 @@ async function fetchDataRaw(
   }
 }
 
-let _instance: OecdDataService | undefined;
+let _instance: AbsDataService | undefined;
 
 /** Service for fetching and decoding OECD SDMX observation data. */
-export class OecdDataService {
+export class AbsDataService {
   private readonly baseUrl: string;
 
   constructor(baseUrl: string) {
@@ -77,7 +77,7 @@ export class OecdDataService {
     startPeriod?: string,
     endPeriod?: string,
     signal?: AbortSignal,
-  ): Promise<OecdDataResult> {
+  ): Promise<AbsDataResult> {
     const parts = parseFlowRef(flowRef);
     if (!parts) {
       throw new Error(`Invalid flow_ref format: ${flowRef}`);
@@ -133,17 +133,17 @@ export class OecdDataService {
 
 export function initDataService(): void {
   const config = getServerConfig();
-  _instance = new OecdDataService(config.baseUrl);
+  _instance = new AbsDataService(config.baseUrl);
 }
 
-export function getDataService(): OecdDataService {
-  if (!_instance) throw new Error('OecdDataService not initialized');
+export function getDataService(): AbsDataService {
+  if (!_instance) throw new Error('AbsDataService not initialized');
   return _instance;
 }
 
 // ── SDMX-JSON v2 AllDimensions decoder ───────────────────────────────────────
 
-function decodeObservations(data: unknown): OecdDataResult {
+function decodeObservations(data: unknown): AbsDataResult {
   const root = data as Record<string, unknown>;
   const dataRoot = root?.data as Record<string, unknown> | undefined;
   const dataSets = (dataRoot?.dataSets ?? []) as Array<Record<string, unknown>>;

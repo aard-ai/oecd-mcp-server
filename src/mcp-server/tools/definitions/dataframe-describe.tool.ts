@@ -1,5 +1,5 @@
 /**
- * @fileoverview oecd_dataframe_describe — list DataCanvas tables and columns from a prior oecd_query_dataset spill.
+ * @fileoverview abs_dataframe_describe — list DataCanvas tables and columns from a prior abs_query_dataset spill.
  * @module mcp-server/tools/definitions/dataframe-describe.tool
  */
 
@@ -8,10 +8,10 @@ import type { CanvasInstance } from '@cyanheads/mcp-ts-core/canvas';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { getCanvas } from '@/services/canvas-accessor/canvas-accessor.js';
 
-export const oecdDataframeDescribe = tool('oecd_dataframe_describe', {
+export const absDataframeDescribe = tool('abs_dataframe_describe', {
   description:
-    'List tables and columns staged on a DataCanvas by a prior oecd_query_dataset spill. ' +
-    'Call this before oecd_dataframe_query to discover exact table and column names for SQL. ' +
+    'List tables and columns staged on a DataCanvas by a prior abs_query_dataset spill. ' +
+    'Call this before abs_dataframe_query to discover exact table and column names for SQL. ' +
     'Only available when CANVAS_PROVIDER_TYPE=duckdb is set.',
   annotations: {
     readOnlyHint: true,
@@ -22,7 +22,7 @@ export const oecdDataframeDescribe = tool('oecd_dataframe_describe', {
     canvas_id: z
       .string()
       .describe(
-        'Canvas ID returned by oecd_query_dataset. ' +
+        'Canvas ID returned by abs_query_dataset. ' +
           'Identifies the DataCanvas session holding the staged observation tables.',
       ),
   }),
@@ -63,7 +63,7 @@ export const oecdDataframeDescribe = tool('oecd_dataframe_describe', {
       code: JsonRpcErrorCode.NotFound,
       when: 'The canvas_id has expired or was never created.',
       recovery:
-        'Re-run oecd_query_dataset to create a fresh canvas, then pass the returned canvas_id here.',
+        'Re-run abs_query_dataset to create a fresh canvas, then pass the returned canvas_id here.',
     },
   ],
 
@@ -72,7 +72,7 @@ export const oecdDataframeDescribe = tool('oecd_dataframe_describe', {
     if (!canvas) {
       throw ctx.fail(
         'canvas_disabled',
-        'DataCanvas is not enabled. Set CANVAS_PROVIDER_TYPE=duckdb to use oecd_dataframe_describe.',
+        'DataCanvas is not enabled. Set CANVAS_PROVIDER_TYPE=duckdb to use abs_dataframe_describe.',
         { ...ctx.recoveryFor('canvas_disabled') },
       );
     }

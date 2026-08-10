@@ -1,17 +1,17 @@
 /**
- * @fileoverview oecd_search_datasets — search OECD dataflows by keyword or theme.
+ * @fileoverview abs_search_datasets — search OECD dataflows by keyword or theme.
  * @module mcp-server/tools/definitions/search-datasets.tool
  */
 
 import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { getStructureService } from '@/services/oecd-structure/oecd-structure-service.js';
-import type { OecdDataflow } from '@/services/oecd-structure/types.js';
+import { getStructureService } from '@/services/abs-structure/abs-structure-service.js';
+import type { AbsDataflow } from '@/services/abs-structure/types.js';
 
-export const oecdSearchDatasets = tool('oecd_search_datasets', {
+export const absSearchDatasets = tool('abs_search_datasets', {
   description:
     'Search OECD dataflows by keyword or theme. ' +
-    'Returns flow_ref identifiers, names, and agency IDs for use with oecd_get_dataset_info.',
+    'Returns flow_ref identifiers, names, and agency IDs for use with abs_get_dataset_info.',
   annotations: {
     readOnlyHint: true,
     idempotentHint: true,
@@ -28,7 +28,7 @@ export const oecdSearchDatasets = tool('oecd_search_datasets', {
       .optional()
       .describe(
         'Optional agency identifier to restrict the search scope — e.g. "OECD.SDD.NAD". ' +
-          'Obtain valid agency IDs from oecd_list_agencies.',
+          'Obtain valid agency IDs from abs_list_agencies.',
       ),
     limit: z
       .number()
@@ -46,7 +46,7 @@ export const oecdSearchDatasets = tool('oecd_search_datasets', {
             flow_ref: z
               .string()
               .describe(
-                'Full flow reference in the form {agencyID},{dsd_id}@{df_id} — pass to oecd_get_dataset_info or oecd_query_dataset.',
+                'Full flow reference in the form {agencyID},{dsd_id}@{df_id} — pass to abs_get_dataset_info or abs_query_dataset.',
               ),
             agency_id: z.string().describe('Publishing agency identifier.'),
             name: z.string().describe('Human-readable dataflow name.'),
@@ -84,7 +84,7 @@ export const oecdSearchDatasets = tool('oecd_search_datasets', {
       code: JsonRpcErrorCode.NotFound,
       when: 'No dataflows matched the search query.',
       recovery:
-        'Try broader search terms or use oecd_list_agencies to discover agency IDs, ' +
+        'Try broader search terms or use abs_list_agencies to discover agency IDs, ' +
         'then search within a specific agency.',
     },
     {
@@ -103,7 +103,7 @@ export const oecdSearchDatasets = tool('oecd_search_datasets', {
       limit: input.limit,
     });
 
-    let dataflows: OecdDataflow[];
+    let dataflows: AbsDataflow[];
     try {
       dataflows = await getStructureService().fetchDataflows(
         input.agency_id || undefined,

@@ -1,13 +1,13 @@
 /**
- * @fileoverview Tests for oecd_get_dataset_info tool.
+ * @fileoverview Tests for abs_get_dataset_info tool.
  * @module tests/tools/get-dataset-info.tool.test
  */
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { createMockContext } from '@cyanheads/mcp-ts-core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { oecdGetDatasetInfo } from '@/mcp-server/tools/definitions/get-dataset-info.tool.js';
-import { initStructureService } from '@/services/oecd-structure/oecd-structure-service.js';
+import { absGetDatasetInfo } from '@/mcp-server/tools/definitions/get-dataset-info.tool.js';
+import { initStructureService } from '@/services/abs-structure/abs-structure-service.js';
 
 const FAKE_BASE = 'https://fake.oecd.test';
 
@@ -57,11 +57,11 @@ const DSD_RESPONSE = {
   },
 };
 
-describe('oecdGetDatasetInfo', () => {
+describe('absGetDatasetInfo', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    process.env.OECD_BASE_URL = FAKE_BASE;
-    process.env.OECD_TIMEOUT_MS = '5000';
+    process.env.ABS_BASE_URL = FAKE_BASE;
+    process.env.ABS_TIMEOUT_MS = '5000';
     initStructureService();
     vi.stubGlobal(
       'fetch',
@@ -75,11 +75,11 @@ describe('oecdGetDatasetInfo', () => {
   });
 
   it('returns dimensions and time dimension for a valid flow_ref', async () => {
-    const ctx = createMockContext({ errors: oecdGetDatasetInfo.errors });
-    const input = oecdGetDatasetInfo.input.parse({
+    const ctx = createMockContext({ errors: absGetDatasetInfo.errors });
+    const input = absGetDatasetInfo.input.parse({
       flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
     });
-    const result = await oecdGetDatasetInfo.handler(input, ctx);
+    const result = await absGetDatasetInfo.handler(input, ctx);
 
     expect(result.source).toBe('ABS');
     expect(result.flow_ref).toBe('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
@@ -96,9 +96,9 @@ describe('oecdGetDatasetInfo', () => {
   });
 
   it('throws ctx.fail(invalid_flow_ref) for malformed flow_ref', async () => {
-    const ctx = createMockContext({ errors: oecdGetDatasetInfo.errors });
-    const input = oecdGetDatasetInfo.input.parse({ flow_ref: 'BAD_FORMAT' });
-    await expect(oecdGetDatasetInfo.handler(input, ctx)).rejects.toMatchObject({
+    const ctx = createMockContext({ errors: absGetDatasetInfo.errors });
+    const input = absGetDatasetInfo.input.parse({ flow_ref: 'BAD_FORMAT' });
+    await expect(absGetDatasetInfo.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.ValidationError,
       data: { reason: 'invalid_flow_ref' },
     });
@@ -114,11 +114,11 @@ describe('oecdGetDatasetInfo', () => {
         text: () => Promise.resolve('{}'),
       }),
     );
-    const ctx = createMockContext({ errors: oecdGetDatasetInfo.errors });
-    const input = oecdGetDatasetInfo.input.parse({
+    const ctx = createMockContext({ errors: absGetDatasetInfo.errors });
+    const input = absGetDatasetInfo.input.parse({
       flow_ref: 'OECD.SDD.NAD,DSD_MISSING@DF_MISSING',
     });
-    await expect(oecdGetDatasetInfo.handler(input, ctx)).rejects.toMatchObject({
+    await expect(absGetDatasetInfo.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.NotFound,
       data: { reason: 'dataflow_not_found' },
     });
@@ -137,11 +137,11 @@ describe('oecdGetDatasetInfo', () => {
         text: () => Promise.resolve('{}'),
       }),
     );
-    const ctx = createMockContext({ errors: oecdGetDatasetInfo.errors });
-    const input = oecdGetDatasetInfo.input.parse({
+    const ctx = createMockContext({ errors: absGetDatasetInfo.errors });
+    const input = absGetDatasetInfo.input.parse({
       flow_ref: 'OECD.SDD.NAD,DSD_X@DF_X',
     });
-    await expect(oecdGetDatasetInfo.handler(input, ctx)).rejects.toMatchObject({
+    await expect(absGetDatasetInfo.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.NotFound,
       data: { reason: 'dataflow_not_found' },
     });
@@ -159,7 +159,7 @@ describe('oecdGetDatasetInfo', () => {
       non_production: false,
       source: 'OECD' as const,
     };
-    const blocks = oecdGetDatasetInfo.format!(output);
+    const blocks = absGetDatasetInfo.format!(output);
     const text = (blocks[0] as { text: string }).text;
     expect(text).toContain('FREQ');
     expect(text).toContain('REF_AREA');

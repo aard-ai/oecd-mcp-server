@@ -1,12 +1,12 @@
 /**
- * @fileoverview Tests for oecd_dataframe_query tool.
+ * @fileoverview Tests for abs_dataframe_query tool.
  * @module tests/tools/dataframe-query.tool.test
  */
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { createMockContext } from '@cyanheads/mcp-ts-core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { oecdDataframeQuery } from '@/mcp-server/tools/definitions/dataframe-query.tool.js';
+import { absDataframeQuery } from '@/mcp-server/tools/definitions/dataframe-query.tool.js';
 import { setCanvas } from '@/services/canvas-accessor/canvas-accessor.js';
 
 function buildMockInstance(canvasId: string, queryResult: unknown) {
@@ -22,7 +22,7 @@ function buildMockInstance(canvasId: string, queryResult: unknown) {
   };
 }
 
-describe('oecdDataframeQuery', () => {
+describe('absDataframeQuery', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     setCanvas(undefined);
@@ -30,12 +30,12 @@ describe('oecdDataframeQuery', () => {
 
   it('throws ctx.fail(canvas_disabled) when canvas is not configured', async () => {
     setCanvas(undefined);
-    const ctx = createMockContext({ errors: oecdDataframeQuery.errors });
-    const input = oecdDataframeQuery.input.parse({
+    const ctx = createMockContext({ errors: absDataframeQuery.errors });
+    const input = absDataframeQuery.input.parse({
       canvas_id: 'canvas-001',
       sql: 'SELECT * FROM spilled_abc',
     });
-    await expect(oecdDataframeQuery.handler(input, ctx)).rejects.toMatchObject({
+    await expect(absDataframeQuery.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.ServiceUnavailable,
       data: { reason: 'canvas_disabled' },
     });
@@ -57,12 +57,12 @@ describe('oecdDataframeQuery', () => {
     };
     setCanvas(mockCanvas as never);
 
-    const ctx = createMockContext({ errors: oecdDataframeQuery.errors });
-    const input = oecdDataframeQuery.input.parse({
+    const ctx = createMockContext({ errors: absDataframeQuery.errors });
+    const input = absDataframeQuery.input.parse({
       canvas_id: 'canvas-001',
       sql: 'SELECT REF_AREA, TIME_PERIOD, value FROM spilled_abc ORDER BY value DESC',
     });
-    const result = await oecdDataframeQuery.handler(input, ctx);
+    const result = await absDataframeQuery.handler(input, ctx);
 
     expect(result.row_count).toBe(2);
     expect(result.rows).toHaveLength(2);
@@ -75,12 +75,12 @@ describe('oecdDataframeQuery', () => {
     };
     setCanvas(mockCanvas as never);
 
-    const ctx = createMockContext({ errors: oecdDataframeQuery.errors });
-    const input = oecdDataframeQuery.input.parse({
+    const ctx = createMockContext({ errors: absDataframeQuery.errors });
+    const input = absDataframeQuery.input.parse({
       canvas_id: 'expired-001',
       sql: 'SELECT 1',
     });
-    await expect(oecdDataframeQuery.handler(input, ctx)).rejects.toMatchObject({
+    await expect(absDataframeQuery.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.NotFound,
       data: { reason: 'canvas_not_found' },
     });
@@ -96,12 +96,12 @@ describe('oecdDataframeQuery', () => {
     };
     setCanvas(mockCanvas as never);
 
-    const ctx = createMockContext({ errors: oecdDataframeQuery.errors });
-    const input = oecdDataframeQuery.input.parse({
+    const ctx = createMockContext({ errors: absDataframeQuery.errors });
+    const input = absDataframeQuery.input.parse({
       canvas_id: 'canvas-001',
       sql: 'INVALID SQL',
     });
-    await expect(oecdDataframeQuery.handler(input, ctx)).rejects.toMatchObject({
+    await expect(absDataframeQuery.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.ValidationError,
       data: { reason: 'invalid_sql' },
     });
@@ -117,12 +117,12 @@ describe('oecdDataframeQuery', () => {
     };
     setCanvas(mockCanvas as never);
 
-    const ctx = createMockContext({ errors: oecdDataframeQuery.errors });
-    const input = oecdDataframeQuery.input.parse({
+    const ctx = createMockContext({ errors: absDataframeQuery.errors });
+    const input = absDataframeQuery.input.parse({
       canvas_id: 'canvas-001',
       sql: 'DROP TABLE spilled_abc',
     });
-    await expect(oecdDataframeQuery.handler(input, ctx)).rejects.toMatchObject({
+    await expect(absDataframeQuery.handler(input, ctx)).rejects.toMatchObject({
       code: JsonRpcErrorCode.ValidationError,
       data: { reason: 'invalid_sql' },
     });
@@ -139,19 +139,19 @@ describe('oecdDataframeQuery', () => {
     };
     setCanvas(mockCanvas as never);
 
-    const ctx = createMockContext({ errors: oecdDataframeQuery.errors });
-    const input = oecdDataframeQuery.input.parse({
+    const ctx = createMockContext({ errors: absDataframeQuery.errors });
+    const input = absDataframeQuery.input.parse({
       canvas_id: 'canvas-001',
       sql: 'SELECT * FROM spilled_abc WHERE value > 9999999',
     });
-    const result = await oecdDataframeQuery.handler(input, ctx);
+    const result = await absDataframeQuery.handler(input, ctx);
     expect(result.row_count).toBe(0);
     expect(result.column_names).toHaveLength(0);
   });
 
   it('formats zero-row result', () => {
     const output = { rows: [], row_count: 0, column_names: [] };
-    const blocks = oecdDataframeQuery.format!(output);
+    const blocks = absDataframeQuery.format!(output);
     const text = (blocks[0] as { text: string }).text;
     expect(text).toContain('0 rows');
   });
@@ -162,7 +162,7 @@ describe('oecdDataframeQuery', () => {
       row_count: 1,
       column_names: ['REF_AREA', 'value'],
     };
-    const blocks = oecdDataframeQuery.format!(output);
+    const blocks = absDataframeQuery.format!(output);
     const text = (blocks[0] as { text: string }).text;
     expect(text).toContain('REF_AREA');
     expect(text).toContain('USA');

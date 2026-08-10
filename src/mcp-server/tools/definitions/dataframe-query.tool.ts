@@ -1,5 +1,5 @@
 /**
- * @fileoverview oecd_dataframe_query — run read-only SQL against DataCanvas tables from oecd_query_dataset.
+ * @fileoverview abs_dataframe_query — run read-only SQL against DataCanvas tables from abs_query_dataset.
  * @module mcp-server/tools/definitions/dataframe-query.tool
  */
 
@@ -8,10 +8,10 @@ import type { CanvasInstance, QueryResult } from '@cyanheads/mcp-ts-core/canvas'
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { getCanvas } from '@/services/canvas-accessor/canvas-accessor.js';
 
-export const oecdDataframeQuery = tool('oecd_dataframe_query', {
+export const absDataframeQuery = tool('abs_dataframe_query', {
   description:
-    'Run a read-only SQL SELECT against OECD observation tables staged on a DataCanvas by oecd_query_dataset. ' +
-    'Call oecd_dataframe_describe first to discover exact table and column names, then use this tool for aggregation, filtering, GROUP BY, JOIN, and window functions. ' +
+    'Run a read-only SQL SELECT against OECD observation tables staged on a DataCanvas by abs_query_dataset. ' +
+    'Call abs_dataframe_describe first to discover exact table and column names, then use this tool for aggregation, filtering, GROUP BY, JOIN, and window functions. ' +
     'Only available when CANVAS_PROVIDER_TYPE=duckdb is set.',
   annotations: {
     readOnlyHint: true,
@@ -22,13 +22,13 @@ export const oecdDataframeQuery = tool('oecd_dataframe_query', {
     canvas_id: z
       .string()
       .describe(
-        'Canvas ID returned by oecd_query_dataset. ' +
+        'Canvas ID returned by abs_query_dataset. ' +
           'Identifies the DataCanvas session holding the observation tables.',
       ),
     sql: z
       .string()
       .describe(
-        'Read-only SELECT statement. Reference tables by the names returned by oecd_dataframe_describe. ' +
+        'Read-only SELECT statement. Reference tables by the names returned by abs_dataframe_describe. ' +
           'Only SELECT statements are allowed — DDL, DML, and file-reading functions are rejected.',
       ),
   }),
@@ -51,7 +51,7 @@ export const oecdDataframeQuery = tool('oecd_dataframe_query', {
       code: JsonRpcErrorCode.NotFound,
       when: 'The canvas_id has expired or was never created.',
       recovery:
-        'Re-run oecd_query_dataset to create a fresh canvas, then pass the returned canvas_id here.',
+        'Re-run abs_query_dataset to create a fresh canvas, then pass the returned canvas_id here.',
     },
     {
       reason: 'invalid_sql',
@@ -69,7 +69,7 @@ export const oecdDataframeQuery = tool('oecd_dataframe_query', {
     if (!canvas) {
       throw ctx.fail(
         'canvas_disabled',
-        'DataCanvas is not enabled. Set CANVAS_PROVIDER_TYPE=duckdb to use oecd_dataframe_query.',
+        'DataCanvas is not enabled. Set CANVAS_PROVIDER_TYPE=duckdb to use abs_dataframe_query.',
         { ...ctx.recoveryFor('canvas_disabled') },
       );
     }

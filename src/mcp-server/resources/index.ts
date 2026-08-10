@@ -3,8 +3,8 @@
  * @module mcp-server/resources
  */
 
-export { oecdDataflowResource } from './definitions/dataflow.resource.js';
+export { absDataflowResource } from './definitions/dataflow.resource.js';
 
-import { oecdDataflowResource } from './definitions/dataflow.resource.js';
+import { absDataflowResource } from './definitions/dataflow.resource.js';
 
-export const allResourceDefinitions = [oecdDataflowResource];
+export const allResourceDefinitions = [absDataflowResource];

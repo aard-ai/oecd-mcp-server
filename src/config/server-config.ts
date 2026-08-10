@@ -19,8 +19,8 @@ let _config: z.infer<typeof ServerConfigSchema> | undefined;
 /** Returns the lazily-parsed server configuration. Throws ConfigurationError on invalid env vars. */
 export function getServerConfig(): z.infer<typeof ServerConfigSchema> {
   _config ??= parseEnvConfig(ServerConfigSchema, {
-    baseUrl: 'OECD_BASE_URL',
-    timeoutMs: 'OECD_TIMEOUT_MS',
+    baseUrl: 'ABS_BASE_URL',
+    timeoutMs: 'ABS_TIMEOUT_MS',
   });
   return _config;
 }

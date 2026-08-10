@@ -1,5 +1,5 @@
 /**
- * @fileoverview oecd_query_dataset — fetch observations from an OECD dataflow with DataCanvas spillover.
+ * @fileoverview abs_query_dataset — fetch observations from an OECD dataflow with DataCanvas spillover.
  * @module mcp-server/tools/definitions/query-dataset.tool
  */
 
@@ -7,9 +7,9 @@ import { tool, z } from '@cyanheads/mcp-ts-core';
 import { spillover } from '@cyanheads/mcp-ts-core/canvas';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { getCanvas } from '@/services/canvas-accessor/canvas-accessor.js';
-import { getDataService } from '@/services/oecd-data/oecd-data-service.js';
-import type { OecdDataResult } from '@/services/oecd-data/types.js';
-import { parseFlowRef } from '@/services/oecd-structure/oecd-structure-service.js';
+import { getDataService } from '@/services/abs-data/abs-data-service.js';
+import type { AbsDataResult } from '@/services/abs-data/types.js';
+import { parseFlowRef } from '@/services/abs-structure/abs-structure-service.js';
 
 // Passthrough schema — dimension keys are dynamic per-dataflow and cannot be
 // enumerated at schema definition time. z.object({}).passthrough() forwards all
@@ -22,12 +22,12 @@ const DecodedRowSchema = z
       'plus "value" (numeric observation) and "source" ("OECD").',
   );
 
-export const oecdQueryDataset = tool('oecd_query_dataset', {
+export const absQueryDataset = tool('abs_query_dataset', {
   description:
     'Fetch observations from an OECD dataflow filtered by a dimension key and optional time range. ' +
     'Returns decoded rows (one per observation) with dimension labels. ' +
-    'Large multi-country time-series spill to a DataCanvas table — follow up with oecd_dataframe_query. ' +
-    'Call oecd_get_dataset_info first to learn the dimension order for constructing the key.',
+    'Large multi-country time-series spill to a DataCanvas table — follow up with abs_dataframe_query. ' +
+    'Call abs_get_dataset_info first to learn the dimension order for constructing the key.',
   annotations: {
     readOnlyHint: true,
     idempotentHint: true,
@@ -37,12 +37,12 @@ export const oecdQueryDataset = tool('oecd_query_dataset', {
     flow_ref: z
       .string()
       .describe(
-        'Full flow reference — e.g. "OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I". Obtain from oecd_search_datasets.',
+        'Full flow reference — e.g. "OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I". Obtain from abs_search_datasets.',
       ),
     key: z
       .string()
       .describe(
-        'Dot-delimited dimension key matching the dimension order from oecd_get_dataset_info. ' +
+        'Dot-delimited dimension key matching the dimension order from abs_get_dataset_info. ' +
           'Empty segments are wildcards; "+" separates multiple values per segment. ' +
           'Example: "A.USA+DEU.B1GQ.." — Annual, USA or Germany, GDP, all remaining dimensions.',
       ),
@@ -64,7 +64,7 @@ export const oecdQueryDataset = tool('oecd_query_dataset', {
       .string()
       .optional()
       .describe(
-        'Optional canvas ID from a prior oecd_query_dataset call. ' +
+        'Optional canvas ID from a prior abs_query_dataset call. ' +
           'Omit to start a fresh canvas — the response will include a new canvas_id.',
       ),
   }),
@@ -72,7 +72,7 @@ export const oecdQueryDataset = tool('oecd_query_dataset', {
     rows: z
       .array(DecodedRowSchema)
       .describe(
-        'Inline preview rows. When truncated is true, this is a subset — use oecd_dataframe_query for the full result.',
+        'Inline preview rows. When truncated is true, this is a subset — use abs_dataframe_query for the full result.',
       ),
     row_count: z.number().describe('Total rows in the result (or on the canvas when truncated).'),
     query_flow_ref: z.string().describe('Flow reference used in this query.'),
@@ -90,7 +90,7 @@ export const oecdQueryDataset = tool('oecd_query_dataset', {
       .optional()
       .describe(
         'Canvas ID — present when the result spilled to DataCanvas. ' +
-          'Pass to oecd_dataframe_query or oecd_dataframe_describe.',
+          'Pass to abs_dataframe_query or abs_dataframe_describe.',
       ),
     table_name: z
       .string()
@@ -101,7 +101,7 @@ export const oecdQueryDataset = tool('oecd_query_dataset', {
       .optional()
       .describe(
         'True when the result exceeded the inline preview and was staged on DataCanvas. ' +
-          'Use oecd_dataframe_query with the canvas_id for analytics over the full set.',
+          'Use abs_dataframe_query with the canvas_id for analytics over the full set.',
       ),
     source: z.literal('ABS').describe('Data source attribution — always "ABS".'),
   }),
@@ -111,14 +111,14 @@ export const oecdQueryDataset = tool('oecd_query_dataset', {
       code: JsonRpcErrorCode.ValidationError,
       when: 'The flow_ref is not in the expected format.',
       recovery:
-        'Obtain valid flow_ref values from oecd_search_datasets. ' +
+        'Obtain valid flow_ref values from abs_search_datasets. ' +
         'Format: {agencyID},{dsd_id}@{df_id}.',
     },
     {
       reason: 'dataflow_not_found',
       code: JsonRpcErrorCode.NotFound,
       when: 'The flow_ref does not correspond to a known OECD dataflow.',
-      recovery: 'Verify the flow_ref using oecd_search_datasets before querying.',
+      recovery: 'Verify the flow_ref using abs_search_datasets before querying.',
     },
     {
       reason: 'no_results',
@@ -126,14 +126,14 @@ export const oecdQueryDataset = tool('oecd_query_dataset', {
       when: 'The dataflow exists but no observations matched the key and time range.',
       recovery:
         'Broaden the key (use empty segments as wildcards), extend the time range, ' +
-        'or verify codes with oecd_get_dimension_values.',
+        'or verify codes with abs_get_dimension_values.',
     },
     {
       reason: 'invalid_key',
       code: JsonRpcErrorCode.ValidationError,
       when: 'The dimension key is malformed or contains an unsupported format.',
       recovery:
-        'Use oecd_get_dataset_info to check dimension order and count, ' +
+        'Use abs_get_dataset_info to check dimension order and count, ' +
         'then rebuild the dot-delimited key matching that order.',
     },
   ],
@@ -155,7 +155,7 @@ export const oecdQueryDataset = tool('oecd_query_dataset', {
       endPeriod: input.end_period,
     });
 
-    let dataResult: OecdDataResult;
+    let dataResult: AbsDataResult;
     try {
       dataResult = await getDataService().fetchData(
         input.flow_ref,
@@ -261,7 +261,7 @@ export const oecdQueryDataset = tool('oecd_query_dataset', {
       `Query: \`${result.query_flow_ref}\` key=\`${result.query_key}\`${periodRange}`,
       result.truncated && result.canvas_id
         ? `\n> Result truncated — full data on DataCanvas (canvas_id: \`${result.canvas_id}\`, table: \`${result.table_name}\`). ` +
-          'Use **oecd_dataframe_query** for analytics over the full set.\n'
+          'Use **abs_dataframe_query** for analytics over the full set.\n'
         : '',
       '',
       previewRows.length > 0 ? header : '_(no rows)_',
