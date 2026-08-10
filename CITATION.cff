@@ -1,18 +1,22 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: oecd-mcp-server
-abstract: "Search, explore, and query 1,500+ OECD statistical datasets (national accounts, employment, trade, PISA, health) via SDMX via MCP. STDIO or Streamable HTTP."
+title: abs-mcp-server
+abstract: "Search, explore, and query 1,200+ Australian Bureau of Statistics datasets (population, CPI, labour force, national accounts) via SDMX over MCP. STDIO or Streamable HTTP."
 type: software
 authors:
+  - name: "Aard AI"
+    website: "https://github.com/aard-ai"
   - family-names: Hand
     given-names: Casey
     orcid: "https://orcid.org/0009-0009-3726-568X"
-repository-code: "https://github.com/cyanheads/oecd-mcp-server"
+repository-code: "https://github.com/aard-ai/oecd-mcp-server"
 license: Apache-2.0
 keywords:
   - mcp
   - model-context-protocol
-  - oecd
+  - abs
+  - australian-bureau-of-statistics
+  - australia
   - statistics
-  - economics
+  - open-data
   - national-accounts

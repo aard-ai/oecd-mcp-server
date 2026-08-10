@@ -1,13 +1,13 @@
 {
   "manifest_version": "0.3",
-  "name": "oecd-mcp-server",
-  "version": "0.1.3",
-  "description": "Search and query 1,500+ OECD statistical datasets via SDMX. Keyless.",
-  "author": { "name": "cyanheads" },
-  "homepage": "https://github.com/cyanheads/oecd-mcp-server#readme",
+  "name": "abs-mcp-server",
+  "version": "0.2.0",
+  "description": "Search and query 1,200+ Australian Bureau of Statistics datasets via SDMX. Keyless.",
+  "author": { "name": "Aard AI" },
+  "homepage": "https://github.com/aard-ai/oecd-mcp-server#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/cyanheads/oecd-mcp-server"
+    "url": "https://github.com/aard-ai/oecd-mcp-server"
   },
   "license": "Apache-2.0",
   "server": {

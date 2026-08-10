@@ -1,13 +1,13 @@
 {
-  "name": "@cyanheads/oecd-mcp-server",
-  "version": "0.1.3",
-  "description": "Search, explore, and query 1,500+ OECD statistical datasets (national accounts, employment, trade, PISA, health) via SDMX via MCP. STDIO or Streamable HTTP.",
-  "mcpName": "io.github.cyanheads/oecd-mcp-server",
+  "name": "@aard-ai/abs-mcp-server",
+  "version": "0.2.0",
+  "description": "Search, explore, and query 1,200+ Australian Bureau of Statistics datasets (population, CPI, labour force, national accounts) via SDMX over MCP. STDIO or Streamable HTTP.",
+  "mcpName": "io.github.aard-ai/abs-mcp-server",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
-    "oecd-mcp-server": "dist/index.js"
+    "abs-mcp-server": "dist/index.js"
   },
   "files": [
     "changelog/",
@@ -31,7 +31,7 @@
     "format:unsafe": "biome check --write --unsafe .",
     "lint:mcp": "bun run scripts/lint-mcp.ts",
     "lint:packaging": "bun run scripts/lint-packaging.ts",
-    "bundle": "bun run build && npx -y @anthropic-ai/mcpb pack . dist/oecd-mcp-server.mcpb && bun run scripts/clean-mcpb.ts dist/oecd-mcp-server.mcpb",
+    "bundle": "bun run build && npx -y @anthropic-ai/mcpb pack . dist/abs-mcp-server.mcpb && bun run scripts/clean-mcpb.ts dist/abs-mcp-server.mcpb",
     "changelog:build": "bun run scripts/build-changelog.ts",
     "changelog:check": "bun run scripts/build-changelog.ts --check",
     "release:github": "bun run scripts/release-github.ts",
@@ -45,17 +45,16 @@
     "mcp",
     "mcp-server",
     "model-context-protocol",
-    "oecd",
+    "abs",
+    "australian-bureau-of-statistics",
+    "australia",
     "sdmx",
     "statistics",
-    "economics",
     "open-data",
     "national-accounts",
-    "gdp",
-    "employment",
-    "trade",
-    "education",
-    "pisa",
+    "cpi",
+    "population",
+    "labour-force",
     "typescript",
     "bun",
     "stdio",
@@ -64,13 +63,14 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/cyanheads/oecd-mcp-server.git"
+    "url": "git+https://github.com/aard-ai/oecd-mcp-server.git"
   },
-  "homepage": "https://github.com/cyanheads/oecd-mcp-server#readme",
+  "homepage": "https://github.com/aard-ai/oecd-mcp-server#readme",
   "bugs": {
-    "url": "https://github.com/cyanheads/oecd-mcp-server/issues"
+    "url": "https://github.com/aard-ai/oecd-mcp-server/issues"
   },
-  "author": "cyanheads <casey@caseyjhand.com> (https://github.com/cyanheads/oecd-mcp-server#readme)",
+  "author": "Aard AI (https://github.com/aard-ai)",
+  "contributors": ["cyanheads <casey@caseyjhand.com> (original author of oecd-mcp-server)"],
   "funding": [
     {
       "type": "github",

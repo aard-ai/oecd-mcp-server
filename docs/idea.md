@@ -30,6 +30,11 @@ hostable: true
 composes-with: worldbank-mcp-server, eurostat-mcp-server, imf-mcp-server, un-comtrade-mcp-server, who-gho-mcp-server
 ---
 
+> **Historical note.** This is the original product-idea document for `oecd-mcp-server`,
+> inherited from the upstream project and left as written. This fork targets the Australian
+> Bureau of Statistics instead; see the "About this fork" section of the README for what
+> changed and why. Nothing below has been retargeted.
+
 # oecd-mcp-server
 
 OECD statistics as a workflow server over the OECD's SDMX REST API. The OECD publishes thousands of dataflows — GDP and national accounts, employment, inflation (CPI/PPI), trade, education (PISA), health, environment, productivity, taxation, inequality — across its member and partner economies, **keyless** via the SDMX 2.1 API that backs the OECD Data Explorer.

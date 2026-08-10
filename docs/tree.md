@@ -1,10 +1,9 @@
-# oecd-mcp-server - Directory Structure
+# oecd-mcp-server--abs - Directory Structure
 
-Generated on: 2026-06-13 03:55:53
+Generated on: 2026-08-10 22:45:30
 
 ```text
-oecd-mcp-server/
-├── .claude/
+oecd-mcp-server--abs/
 ├── .claude-plugin/
 │   └── plugin.json
 ├── .codex-plugin/
@@ -20,6 +19,7 @@ oecd-mcp-server/
 │   └── settings.json
 ├── changelog/
 │   ├── 0.1.x/
+│   ├── 0.2.x/
 │   └── template.md
 ├── docs/
 │   ├── design.md
@@ -129,7 +129,6 @@ oecd-mcp-server/
 │   │   └── server-config.ts
 │   ├── mcp-server/
 │   │   ├── prompts/
-│   │   │   ├── definitions/
 │   │   │   └── index.ts
 │   │   ├── resources/
 │   │   │   ├── definitions/
@@ -146,22 +145,21 @@ oecd-mcp-server/
 │   │       │   └── search-datasets.tool.ts
 │   │       └── index.ts
 │   ├── services/
-│   │   ├── canvas-accessor/
-│   │   │   └── canvas-accessor.ts
-│   │   ├── oecd-data/
-│   │   │   ├── oecd-data-service.ts
+│   │   ├── abs-data/
+│   │   │   ├── abs-data-service.ts
 │   │   │   └── types.ts
-│   │   └── oecd-structure/
-│   │       ├── oecd-structure-service.ts
-│   │       └── types.ts
+│   │   ├── abs-structure/
+│   │   │   ├── abs-structure-service.ts
+│   │   │   └── types.ts
+│   │   └── canvas-accessor/
+│   │       └── canvas-accessor.ts
 │   └── index.ts
 ├── tests/
-│   ├── prompts/
 │   ├── resources/
 │   │   └── dataflow.resource.test.ts
 │   ├── services/
-│   │   └── oecd-structure/
-│   │       └── oecd-structure-service.test.ts
+│   │   └── abs-structure/
+│   │       └── abs-structure-service.test.ts
 │   └── tools/
 │       ├── dataframe-describe.tool.test.ts
 │       ├── dataframe-query.tool.test.ts
@@ -179,11 +177,13 @@ oecd-mcp-server/
 ├── bun.lock
 ├── bunfig.toml
 ├── CHANGELOG.md
+├── CITATION.cff
 ├── CLAUDE.md
 ├── devcheck.config.json
 ├── Dockerfile
 ├── LICENSE
 ├── manifest.json
+├── package-lock.json
 ├── package.json
 ├── README.md
 ├── server.json

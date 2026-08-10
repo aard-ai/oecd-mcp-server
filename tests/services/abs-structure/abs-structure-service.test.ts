@@ -5,9 +5,9 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  AbsStructureService,
   getStructureService,
   initStructureService,
-  AbsStructureService,
   parseFlowRef,
 } from '@/services/abs-structure/abs-structure-service.js';
 

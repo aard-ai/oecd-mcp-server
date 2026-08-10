@@ -1,4 +1,4 @@
-# OECD MCP Server — Design
+# ABS MCP Server — Design
 
 ## MCP Surface
 
@@ -6,19 +6,19 @@
 
 | Name | Description | Key Inputs | Annotations | Errors |
 |:-----|:------------|:-----------|:------------|:-------|
-| `oecd_search_datasets` | Search OECD dataflows by keyword or theme. Returns dataflow IDs, names, and agency identifiers needed for `oecd_get_dataset_info`. | `query` (text), `agency_id` (optional filter), `limit` | `readOnlyHint: true, idempotentHint: true` | `no_match` (NotFound) — no dataflows matched; `upstream_error` (ServiceUnavailable) — structure API fetch failed |
-| `oecd_list_agencies` | List the OECD SDMX agencies and the number of dataflows each publishes. Use to discover agency IDs before filtering `oecd_search_datasets` by department. | — | `readOnlyHint: true, idempotentHint: true, openWorldHint: false` | `upstream_error` (ServiceUnavailable) — structure API fetch failed |
-| `oecd_get_dataset_info` | Fetch a dataflow's dimensions, their order, and how to construct a query key. Returns per-dimension names, codelist references, and position in the dot-delimited key. Required before calling `oecd_query_dataset`. | `flow_ref` (e.g. `OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I`) | `readOnlyHint: true, idempotentHint: true` | `dataflow_not_found` (NotFound) — `flow_ref` does not exist; `invalid_flow_ref` (InvalidParams) — malformed `flow_ref` format |
-| `oecd_get_dimension_values` | Fetch the valid codes and labels for one dimension of a dataflow. Use to resolve human-readable names (countries, measures) to SDMX codes before querying. | `flow_ref`, `dimension_id` | `readOnlyHint: true, idempotentHint: true` | `dataflow_not_found` (NotFound) — `flow_ref` does not exist; `dimension_not_found` (NotFound) — `dimension_id` not in this dataflow's structure |
-| `oecd_query_dataset` | Fetch observations from an OECD dataflow filtered by a dimension key and time range. Returns decoded rows (one per observation) with dimension labels, plus `canvas_id` and `truncated: true` when the result spills to DataCanvas. Large multi-country time-series spill to a DataCanvas table for follow-up SQL via `oecd_dataframe_query`. | `flow_ref`, `key` (dot-delimited), `start_period`, `end_period`, `canvas_id` (optional) | `readOnlyHint: true, idempotentHint: true` | `dataflow_not_found` (NotFound) — `flow_ref` does not exist; `no_results` (NotFound) — valid flow but no observations match the key/time range; `invalid_key` (InvalidParams) — malformed dimension key |
-| `oecd_dataframe_describe` | List DataCanvas tables and their columns from a prior `oecd_query_dataset` spill. Lets the agent discover staged table and column names before writing SQL. | `canvas_id` | `readOnlyHint: true, idempotentHint: true, openWorldHint: false` | `canvas_not_found` (NotFound) — `canvas_id` has expired or was never created |
-| `oecd_dataframe_query` | Run a read-only SQL SELECT against tables staged on a DataCanvas by `oecd_query_dataset`. Requires `CANVAS_PROVIDER_TYPE=duckdb`. | `canvas_id`, `sql` | `readOnlyHint: true, idempotentHint: true, openWorldHint: false` | `canvas_not_found` (NotFound) — `canvas_id` has expired or was never created; `invalid_sql` (InvalidParams) — SQL is not a valid SELECT statement |
+| `abs_search_datasets` | Search ABS dataflows by keyword or theme. Returns dataflow IDs, names, and agency identifiers needed for `abs_get_dataset_info`. | `query` (text), `agency_id` (optional filter), `limit` | `readOnlyHint: true, idempotentHint: true` | `no_match` (NotFound) — no dataflows matched; `upstream_error` (ServiceUnavailable) — structure API fetch failed |
+| `abs_list_agencies` | List the ABS SDMX agencies and the number of dataflows each publishes. Use to discover agency IDs before filtering `abs_search_datasets` by department. | — | `readOnlyHint: true, idempotentHint: true, openWorldHint: false` | `upstream_error` (ServiceUnavailable) — structure API fetch failed |
+| `abs_get_dataset_info` | Fetch a dataflow's dimensions, their order, and how to construct a query key. Returns per-dimension names, codelist references, and position in the dot-delimited key. Required before calling `abs_query_dataset`. | `flow_ref` (e.g. `ABS,ABS_ANNUAL_ERP_LGA2016`) | `readOnlyHint: true, idempotentHint: true` | `dataflow_not_found` (NotFound) — `flow_ref` does not exist; `invalid_flow_ref` (InvalidParams) — malformed `flow_ref` format |
+| `abs_get_dimension_values` | Fetch the valid codes and labels for one dimension of a dataflow. Use to resolve human-readable names (countries, measures) to SDMX codes before querying. | `flow_ref`, `dimension_id` | `readOnlyHint: true, idempotentHint: true` | `dataflow_not_found` (NotFound) — `flow_ref` does not exist; `dimension_not_found` (NotFound) — `dimension_id` not in this dataflow's structure |
+| `abs_query_dataset` | Fetch observations from an ABS dataflow filtered by a dimension key and time range. Returns decoded rows (one per observation) with dimension labels, plus `canvas_id` and `truncated: true` when the result spills to DataCanvas. Large multi-country time-series spill to a DataCanvas table for follow-up SQL via `abs_dataframe_query`. | `flow_ref`, `key` (dot-delimited), `start_period`, `end_period`, `canvas_id` (optional) | `readOnlyHint: true, idempotentHint: true` | `dataflow_not_found` (NotFound) — `flow_ref` does not exist; `no_results` (NotFound) — valid flow but no observations match the key/time range; `invalid_key` (InvalidParams) — malformed dimension key |
+| `abs_dataframe_describe` | List DataCanvas tables and their columns from a prior `abs_query_dataset` spill. Lets the agent discover staged table and column names before writing SQL. | `canvas_id` | `readOnlyHint: true, idempotentHint: true, openWorldHint: false` | `canvas_not_found` (NotFound) — `canvas_id` has expired or was never created |
+| `abs_dataframe_query` | Run a read-only SQL SELECT against tables staged on a DataCanvas by `abs_query_dataset`. Requires `CANVAS_PROVIDER_TYPE=duckdb`. | `canvas_id`, `sql` | `readOnlyHint: true, idempotentHint: true, openWorldHint: false` | `canvas_not_found` (NotFound) — `canvas_id` has expired or was never created; `invalid_sql` (InvalidParams) — SQL is not a valid SELECT statement |
 
 ### Resources
 
 | URI Template | Description | Pagination |
 |:-------------|:------------|:-----------|
-| `oecd://dataflow/{agency_id}/{flow_id}` | Dimension metadata for a single dataflow — same content as `oecd_get_dataset_info` but as an injectable resource. `{flow_id}` is the combined `{DSD_ID}@{DF_ID}` string (e.g. `DSD_NAAG@DF_NAAG_I`), URL-encoded as `DSD_NAAG%40DF_NAAG_I` in the URI. Together they reconstruct the canonical `flow_ref`. | No |
+| `abs://dataflow/{agency_id}/{flow_id}` | Dimension metadata for a single dataflow — same content as `abs_get_dataset_info` but as an injectable resource. `{flow_id}` is the plain dataflow id (e.g. `ABS_ANNUAL_ERP_LGA2016`). Together they reconstruct the canonical `flow_ref`. | No |
 
 ### Prompts
 
@@ -28,17 +28,17 @@ None. The server is data-oriented; workflow guidance belongs in tool description
 
 ## Overview
 
-OECD statistics as a workflow server over the OECD SDMX 2.1 REST API (`sdmx.oecd.org/public/rest`). The API is keyless and returns SDMX-JSON (`application/vnd.sdmx.data+json;version=2.0` for data, `application/vnd.sdmx.structure+json;version=1.0` for structural metadata).
+ABS statistics as a workflow server over the ABS SDMX 2.1 REST API (`data.api.abs.gov.au/rest`). The API is keyless and returns SDMX-JSON (`application/vnd.sdmx.data+json;version=2.0` for data, `application/vnd.sdmx.structure+json;version=1.0` for structural metadata).
 
-The OECD publishes 1,510+ dataflows across 20+ statistical departments — national accounts, employment, inflation, trade, education (PISA), health, environment, taxation, inequality — for its 38 member economies and dozens of partner countries. This server exposes the full discovery-to-data workflow: find a dataset, inspect its dimensions, resolve codes, and pull observations.
+The ABS publishes 1,223 dataflows under the single agency `ABS` — population and demography, CPI, labour force, national accounts, health, industry, census (PISA), health, environment, taxation, inequality — for its 38 member economies and dozens of partner countries. This server exposes the full discovery-to-data workflow: find a dataset, inspect its dimensions, resolve codes, and pull observations.
 
-Target audience: economists, policy researchers, data journalists, and agents answering comparative questions across OECD economies.
+Target audience: economists, policy researchers, data journalists, and agents answering comparative questions across Australian regions and time.
 
 ---
 
 ## Requirements
 
-- Keyless (no auth); OECD terms require source attribution in output — include `source: "OECD"` in every data response
+- Keyless (no auth); ABS terms require source attribution in output — include `source: "ABS"` in every data response
 - Discovery: search 1,510+ dataflows across 20+ agency namespaces, browse by agency
 - Structure introspection: dataflow dimensions, dimension order, codelist references
 - Code resolution: convert human terms to SDMX codes (country names → `USA`, `DEU`; measure names → `B1GQ`)
@@ -46,7 +46,7 @@ Target audience: economists, policy researchers, data journalists, and agents an
 - Large analytical results (multi-country time-series) spill to DataCanvas for SQL; small results inline
 - Dimension keys are dot-delimited, position-sensitive, and support `+` for OR and empty segments for wildcards
 - All SDMX-JSON decoding handled server-side — agents see decoded row objects, not raw index arrays
-- Attribution field in every observation row (`source: "OECD"`) per OECD terms of use
+- Attribution field in every observation row (`source: "ABS"`) per ABS terms of use
 - No write operations
 
 ---
@@ -55,8 +55,8 @@ Target audience: economists, policy researchers, data journalists, and agents an
 
 | Service | Wraps | Used By |
 |:--------|:------|:--------|
-| `OecdStructureService` | OECD SDMX structure API — dataflows, datastructures, codelists | `oecd_search_datasets`, `oecd_list_agencies`, `oecd_get_dataset_info`, `oecd_get_dimension_values`, `oecd_dataflow` resource |
-| `OecdDataService` | OECD SDMX data API — observations, dimension decoding | `oecd_query_dataset` |
+| `AbsStructureService` | ABS SDMX structure API — dataflows, datastructures, codelists | `abs_search_datasets`, `abs_list_agencies`, `abs_get_dataset_info`, `abs_get_dimension_values`, `abs-dataflow` resource |
+| `AbsDataService` | ABS SDMX data API — observations, dimension decoding | `abs_query_dataset` |
 
 Both services use `fetchWithTimeout` + `withRetry`, parse SDMX-JSON responses, and map HTTP errors to appropriate MCP error codes.
 
@@ -66,24 +66,24 @@ Both services use `fetchWithTimeout` + `withRetry`, parse SDMX-JSON responses, a
 
 | Env Var | Required | Default | Description |
 |:--------|:---------|:--------|:------------|
-| `OECD_BASE_URL` | No | `https://sdmx.oecd.org/public/rest` | SDMX REST base URL |
-| `OECD_TIMEOUT_MS` | No | `30000` | Per-request timeout in milliseconds |
+| `ABS_BASE_URL` | No | `https://data.api.abs.gov.au/rest` | SDMX REST base URL |
+| `ABS_TIMEOUT_MS` | No | `30000` | Per-request timeout in milliseconds |
 | `CANVAS_PROVIDER_TYPE` | No | `none` | Set to `duckdb` to enable DataCanvas for large query results |
 
 ---
 
 ## Implementation Order
 
-1. Server config (`src/config/server-config.ts`) — `OECD_BASE_URL`, `OECD_TIMEOUT_MS`
-2. `OecdStructureService` — `fetchDataflows()`, `fetchDataStructure()`, `fetchCodelist()`, shared HTTP/retry layer
-3. `OecdDataService` — `fetchData()`, SDMX-JSON decoding (series key → row), `AllDimensions` mode
-4. `oecd_list_agencies` — simplest tool, validates the service layer
-5. `oecd_search_datasets` — list all dataflows, filter by query tokens and optional agency_id
-6. `oecd_get_dataset_info` — fetch and expose datastructure dimensions
-7. `oecd_get_dimension_values` — codelist lookup for a single dimension
-8. `oecd_query_dataset` — data fetch + SDMX decode + DataCanvas spillover
-9. `oecd_dataframe_describe` and `oecd_dataframe_query` — canvas query tools
-10. `oecd://dataflow/{agency_id}/{flow_id}` resource — wrap the structure service
+1. Server config (`src/config/server-config.ts`) — `ABS_BASE_URL`, `ABS_TIMEOUT_MS`
+2. `AbsStructureService` — `fetchDataflows()`, `fetchDataStructure()`, `fetchCodelist()`, shared HTTP/retry layer
+3. `AbsDataService` — `fetchData()`, SDMX-JSON decoding (series key → row), `AllDimensions` mode
+4. `abs_list_agencies` — simplest tool, validates the service layer
+5. `abs_search_datasets` — list all dataflows, filter by query tokens and optional agency_id
+6. `abs_get_dataset_info` — fetch and expose datastructure dimensions
+7. `abs_get_dimension_values` — codelist lookup for a single dimension
+8. `abs_query_dataset` — data fetch + SDMX decode + DataCanvas spillover
+9. `abs_dataframe_describe` and `abs_dataframe_query` — canvas query tools
+10. `abs://dataflow/{agency_id}/{flow_id}` resource — wrap the structure service
 
 Each step is independently buildable and testable before the next.
 
@@ -99,13 +99,13 @@ Each step is independently buildable and testable before the next.
 | Codelist | Valid codes for a dimension | fetch (returns id + name pairs) |
 | Observation | Actual data point (value + dimension coordinates + time) | query (by key + time range) |
 
-Dataflow IDs in the OECD API follow the format `{DSD_ID}@{DF_ID}` (e.g. `DSD_NAAG@DF_NAAG_I`). The agency is separate: `OECD.SDD.NAD`. Together they form a `flow_ref`: `OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I`.
+ABS dataflow IDs are plain (e.g. `ABS_ANNUAL_ERP_LGA2016`, `CPI`) and the DSD ID always equals the dataflow ID. With the agency they form a `flow_ref`: `ABS,ABS_ANNUAL_ERP_LGA2016`. The OECD-shaped `{DSD_ID}@{DF_ID}` form is still parsed for compatibility with refs minted against OECD-style endpoints.
 
 ---
 
 ## Workflow Analysis
 
-### `oecd_query_dataset` (2–3 upstream calls)
+### `abs_query_dataset` (2–3 upstream calls)
 
 | # | Call | Purpose |
 |:--|:-----|:--------|
@@ -117,35 +117,35 @@ Call 1 can be cached per `flow_ref` within the session (TTL matches request life
 
 **Output schema — dual path:**
 
-- **Inline (small result):** `{ rows: DecodedRow[], row_count: number, source: "OECD" }` — all observations in response
-- **Spill (large result):** `{ rows: DecodedRow[], row_count: number, canvas_id: string, truncated: true, source: "OECD" }` — `rows` holds the inline preview, `canvas_id` addresses the full table, `truncated: true` signals the agent to use `oecd_dataframe_query` for analytics
+- **Inline (small result):** `{ rows: DecodedRow[], row_count: number, source: "ABS" }` — all observations in response
+- **Spill (large result):** `{ rows: DecodedRow[], row_count: number, canvas_id: string, truncated: true, source: "ABS" }` — `rows` holds the inline preview, `canvas_id` addresses the full table, `truncated: true` signals the agent to use `abs_dataframe_query` for analytics
 
-`format()` must render the inline `rows` preview in both paths — it should include the `canvas_id` and a note to use `oecd_dataframe_query` when `truncated: true`, so `content[]`-only clients (Claude Desktop) see the same signal as `structuredContent` clients.
+`format()` must render the inline `rows` preview in both paths — it should include the `canvas_id` and a note to use `abs_dataframe_query` when `truncated: true`, so `content[]`-only clients (Claude Desktop) see the same signal as `structuredContent` clients.
 
 ---
 
 ## Design Decisions
 
-**DataCanvas adopted.** OECD observations are the canonical example of analytical tabular data: country × measure × time rows that agents aggregate, compare, and filter. A query for GDP across all 38 OECD members for 10 years produces 380+ rows — clearly crosses the `previewChars` threshold for typical queries. Both gates pass: shape is analytical (GROUP BY country, year) AND size exceeds inline. `oecd_query_dataset` uses `spillover()` and is paired with mandatory `oecd_dataframe_describe` + `oecd_dataframe_query` tools.
+**DataCanvas adopted.** ABS observations are the canonical example of analytical tabular data: region × measure × time rows that agents aggregate, compare, and filter. A query for ERP across all 573 LGAs for 10 years produces 5,700+ rows — clearly crosses the `previewChars` threshold for typical queries. Both gates pass: shape is analytical (GROUP BY country, year) AND size exceeds inline. `abs_query_dataset` uses `spillover()` and is paired with mandatory `abs_dataframe_describe` + `abs_dataframe_query` tools.
 
 **`AllDimensions` observation mode.** Instead of the default SDMX-JSON `series`-grouped format (which requires two-pass decoding of series key + observation time index), we request `?dimensionAtObservation=AllDimensions`. This returns a flat `observations` map keyed by a full dimension index tuple. One-pass decoding: split key string on `:`, look up each index in the corresponding dimension's `values` array. Simpler implementation and cleaner row output for the canvas.
 
-**Flow ref format: `{agencyID},{dsd_id}@{df_id}`.** The OECD SDMX API uses `{agencyID},{flowID}` in the data URL path, where `flowID` is the combined `{DSD}@{DF}` string URL-encoded (`%40`). Tools expose this as a single `flow_ref` parameter (e.g. `OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I`) — the service layer handles URL encoding. Users obtain `flow_ref` values from `oecd_search_datasets` or `oecd_get_dataset_info` output.
+**Flow ref format: `{agencyID},{dsd_id}@{df_id}`.** The ABS SDMX API uses `{agencyID},{flowID}` in the data URL path, where `flowID` is the combined `{DSD}@{DF}` string URL-encoded (`%40`). Tools expose this as a single `flow_ref` parameter (e.g. `ABS,ABS_ANNUAL_ERP_LGA2016`) — the service layer handles URL encoding. Users obtain `flow_ref` values from `abs_search_datasets` or `abs_get_dataset_info` output.
 
-**`oecd_search_datasets` uses MCP-side filtering over all dataflows.** With 1,510 dataflows across 20 agencies, the SDMX API has no native full-text search endpoint. We fetch all dataflows per agency (or all agencies at once via `GET /dataflow`) and filter in-memory by token-matching against the `name` field. This is the bounded-set list-filter pattern — one batch fetch, then local filtering. The full set fits in memory (~5 MB JSON) and is naturally bounded (OECD publishes datasets at a pace measurable in weeks, not seconds). Agency-filter (`agency_id`) reduces fetch scope when provided.
+**`abs_search_datasets` uses MCP-side filtering over all dataflows.** With 1,223 dataflows under one agency, the SDMX API has no native full-text search endpoint. We fetch all dataflows per agency (or all agencies at once via `GET /dataflow`) and filter in-memory by token-matching against the `name` field. This is the bounded-set list-filter pattern — one batch fetch, then local filtering. The full set fits in memory (~5 MB JSON) and is naturally bounded (ABS publishes datasets at a pace measurable in weeks, not seconds). Agency-filter (`agency_id`) reduces fetch scope when provided.
 
-**One `flow_ref` parameter instead of separate `agency_id` + `flow_id` inputs.** The combined format `OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I` is what `oecd_search_datasets` returns and what the data URL needs. Accepting it as a single string avoids agent reconstruction errors and mirrors how other SDMX servers (eurostat) handle dataset codes.
+**One `flow_ref` parameter instead of separate `agency_id` + `flow_id` inputs.** The combined format `ABS,ABS_ANNUAL_ERP_LGA2016` is what `abs_search_datasets` returns and what the data URL needs. Accepting it as a single string avoids agent reconstruction errors and mirrors how other SDMX servers (eurostat) handle dataset codes.
 
-**No keyword-to-codelist search tool.** Code resolution is done by `oecd_get_dimension_values`, which returns all valid codes and labels for a dimension. Agents do their own substring matching on the returned list. Adding a separate "search within a codelist" tool would duplicate client-side filtering that agents can handle trivially with the full list. The codelist for REF_AREA has 570 entries — still small enough to inline completely.
+**No keyword-to-codelist search tool.** Code resolution is done by `abs_get_dimension_values`, which returns all valid codes and labels for a dimension. Agents do their own substring matching on the returned list. Adding a separate "search within a codelist" tool would duplicate client-side filtering that agents can handle trivially with the full list. The codelist for REF_AREA has 570 entries — still small enough to inline completely.
 
 ---
 
 ## Known Limitations
 
-- **No native search across all 1,510 dataflows** — `oecd_search_datasets` fetches all flows at query time (~800 KB JSON, ~5–8s). A MirrorService cache would help but adds complexity for v0.1.
-- **Dimension key construction requires prior `oecd_get_dataset_info` call** — dimension order varies per dataflow. The tool description documents this workflow requirement clearly.
-- **Some dataflows have `NonProductionDataflow: true` annotation** — these are experimental or deprecated. Surfaced in `oecd_get_dataset_info` output so agents can see the flag.
-- **Third-party data within OECD dataflows** — IEA energy data is embedded in some flows with stricter terms. The OECD terms place the burden on users to check per-dataset source metadata; the `source` field in tool output is the mechanism.
+- **No native search across all 1,510 dataflows** — `abs_search_datasets` fetches all flows at query time (~800 KB JSON, ~5–8s). A MirrorService cache would help but adds complexity for v0.1.
+- **Dimension key construction requires prior `abs_get_dataset_info` call** — dimension order varies per dataflow. The tool description documents this workflow requirement clearly.
+- **Almost all ABS dataflows carry the `NonProductionDataflow` annotation** (1,222 of 1,223). ABS marks it via the annotation `type` field, not `id`. Surfaced in `abs_get_dataset_info` output as a metadata marker, not a quality signal.
+- **Per-dataset licensing** — ABS publishes under Creative Commons but individual dataflows can carry additional source metadata. The `source` field in tool output is the attribution mechanism; agents should check per-dataset metadata where terms matter.
 - **No SDMX hierarchy support** — dimension codes sometimes have hierarchical relationships (parent/child aggregates). This server treats all codes as flat — hierarchical rollups must be done manually or via DataCanvas SQL.
 
 ---
@@ -169,7 +169,7 @@ Structure endpoints: `Accept: application/vnd.sdmx.structure+json;version=1.0`
 
 Data endpoints: `Accept: application/vnd.sdmx.data+json;version=2.0`
 
-The OECD API ignores `?format=` query parameters — the `Accept` header is the only supported format negotiation mechanism. Without the Accept header, XML (SDMX-ML) is returned by default.
+The ABS API ignores `?format=` query parameters — the `Accept` header is the only supported format negotiation mechanism. Without the Accept header, XML (SDMX-ML) is returned by default.
 
 ### Dimension key syntax
 

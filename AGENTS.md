@@ -1,7 +1,7 @@
 # Developer Protocol
 
-**Server:** oecd-mcp-server
-**Version:** 0.1.3
+**Server:** abs-mcp-server
+**Version:** 0.2.0
 **Framework:** [@cyanheads/mcp-ts-core](https://www.npmjs.com/package/@cyanheads/mcp-ts-core) `^0.10.6`
 **Engines:** Bun ≥1.3.0, Node ≥24.0.0
 **MCP SDK:** `@modelcontextprotocol/sdk` ^1.29.0
@@ -43,31 +43,31 @@ Tailor suggestions to what's actually missing or stale — don't recite the full
 
 ```ts
 import { tool, z } from '@cyanheads/mcp-ts-core';
-import { getStructureService } from '@/services/oecd-structure/oecd-structure-service.js';
+import { getStructureService } from '@/services/abs-structure/abs-structure-service.js';
 
-export const oecdListAgencies = tool('oecd_list_agencies', {
-  description: 'List the OECD SDMX agencies and the number of dataflows each publishes.',
+export const absListAgencies = tool('abs_list_agencies', {
+  description: 'List the ABS SDMX agencies and the number of dataflows each publishes.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({}),
   output: z.object({
     agencies: z.array(z.object({
-      id: z.string().describe('Agency identifier (e.g. OECD.SDD.NAD).'),
+      id: z.string().describe('Agency identifier (e.g. ABS).'),
       name: z.string().describe('Agency full name.'),
       dataflow_count: z.number().describe('Number of dataflows this agency publishes.'),
-    })).describe('OECD SDMX agencies with dataflow counts.'),
+    })).describe('ABS SDMX agencies with dataflow counts.'),
     total_dataflows: z.number().describe('Total number of dataflows across all agencies.'),
-    source: z.literal('OECD').describe('Data source attribution.'),
+    source: z.literal('ABS').describe('Data source attribution.'),
   }),
   errors: [
     { reason: 'upstream_error', code: JsonRpcErrorCode.ServiceUnavailable,
-      when: 'The OECD structure API request failed.',
-      recovery: 'Retry after a brief delay or check OECD API status.' },
+      when: 'The ABS structure API request failed.',
+      recovery: 'Retry after a brief delay or check ABS API status.' },
   ],
 
   async handler(_input, ctx) {
-    ctx.log.info('Listing OECD agencies');
+    ctx.log.info('Listing ABS agencies');
     const agencies = await getStructureService().listAgencies(ctx.signal);
-    return { agencies, total_dataflows: agencies.reduce((n, a) => n + a.dataflow_count, 0), source: 'OECD' as const };
+    return { agencies, total_dataflows: agencies.reduce((n, a) => n + a.dataflow_count, 0), source: 'ABS' as const };
   },
 
   format: (result) => [{
@@ -82,15 +82,15 @@ export const oecdListAgencies = tool('oecd_list_agencies', {
 ```ts
 import { resource, z } from '@cyanheads/mcp-ts-core';
 import { notFound } from '@cyanheads/mcp-ts-core/errors';
-import { getStructureService } from '@/services/oecd-structure/oecd-structure-service.js';
+import { getStructureService } from '@/services/abs-structure/abs-structure-service.js';
 
-export const oecdDataflowResource = resource('oecd://dataflow/{agency_id}/{flow_id}', {
-  name: 'oecd-dataflow',
-  description: 'Dimension metadata for a single OECD dataflow. {flow_id} is {dsd_id}@{df_id} with @ percent-encoded as %40.',
+export const absDataflowResource = resource('abs://dataflow/{agency_id}/{flow_id}', {
+  name: 'abs-dataflow',
+  description: 'Dimension metadata for a single ABS dataflow. {flow_id} is the plain dataflow id — e.g. ABS_ANNUAL_ERP_LGA2016.',
   mimeType: 'application/json',
   params: z.object({
-    agency_id: z.string().describe('Agency identifier — e.g. OECD.SDD.NAD.'),
-    flow_id: z.string().describe('Combined dsd_id@df_id URL-encoded — e.g. DSD_NAAG%40DF_NAAG_I.'),
+    agency_id: z.string().describe('Agency identifier — e.g. ABS.'),
+    flow_id: z.string().describe('Combined dsd_id@df_id URL-encoded — e.g. ABS_ANNUAL_ERP_LGA2016.'),
   }),
   async handler(params, ctx) {
     const decodedFlowId = decodeURIComponent(params.flow_id);
@@ -98,7 +98,7 @@ export const oecdDataflowResource = resource('oecd://dataflow/{agency_id}/{flow_
     ctx.log.info('Fetching dataflow resource', { flowRef });
     const dsd = await getStructureService().fetchDataStructure(flowRef, ctx.signal);
     if (!dsd.dimensions.length) throw notFound(`Dataflow ${flowRef} returned no dimensions`, { flowRef });
-    return { flow_ref: flowRef, dimensions: dsd.dimensions, source: 'OECD' as const };
+    return { flow_ref: flowRef, dimensions: dsd.dimensions, source: 'ABS' as const };
   },
 });
 ```
@@ -111,21 +111,21 @@ import { z } from '@cyanheads/mcp-ts-core';
 import { parseEnvConfig } from '@cyanheads/mcp-ts-core/config';
 
 const ServerConfigSchema = z.object({
-  baseUrl: z.string().default('https://sdmx.oecd.org/public/rest').describe('OECD SDMX REST API base URL'),
+  baseUrl: z.string().default('https://data.api.abs.gov.au/rest').describe('ABS SDMX REST API base URL'),
   timeoutMs: z.coerce.number().default(30_000).describe('Per-request timeout in milliseconds'),
 });
 
 let _config: z.infer<typeof ServerConfigSchema> | undefined;
 export function getServerConfig() {
   _config ??= parseEnvConfig(ServerConfigSchema, {
-    baseUrl: 'OECD_BASE_URL',
-    timeoutMs: 'OECD_TIMEOUT_MS',
+    baseUrl: 'ABS_BASE_URL',
+    timeoutMs: 'ABS_TIMEOUT_MS',
   });
   return _config;
 }
 ```
 
-`parseEnvConfig` maps Zod schema paths → env var names so errors name the variable (`OECD_BASE_URL`) not the path (`baseUrl`). Throws `ConfigurationError`, which the framework prints as a clean startup banner.
+`parseEnvConfig` maps Zod schema paths → env var names so errors name the variable (`ABS_BASE_URL`) not the path (`baseUrl`). Throws `ConfigurationError`, which the framework prints as a clean startup banner.
 
 ### Server instructions
 
@@ -141,7 +141,7 @@ Handlers receive a unified `ctx` object. Key properties:
 |:---------|:------------|
 | `ctx.log` | Request-scoped logger — `.debug()`, `.info()`, `.notice()`, `.warning()`, `.error()`. Auto-correlates requestId, traceId, tenantId. |
 | `ctx.state` | Tenant-scoped KV — `.get(key)`, `.set(key, value, { ttl? })`, `.delete(key)`, `.list(prefix, { cursor, limit })`. Accepts any serializable value. |
-| `ctx.signal` | `AbortSignal` for cancellation — pass to OECD HTTP fetch calls. |
+| `ctx.signal` | `AbortSignal` for cancellation — pass to ABS HTTP fetch calls. |
 | `ctx.requestId` | Unique request ID. |
 | `ctx.tenantId` | Tenant ID from JWT or `'default'` for stdio. |
 
@@ -197,27 +197,27 @@ See framework CLAUDE.md and the `api-errors` skill for the full auto-classificat
 src/
   index.ts                              # createApp() entry point
   config/
-    server-config.ts                    # Server-specific env vars (OECD_BASE_URL, OECD_TIMEOUT_MS)
+    server-config.ts                    # Server-specific env vars (ABS_BASE_URL, ABS_TIMEOUT_MS)
   services/
-    oecd-structure/
-      oecd-structure-service.ts         # OECD SDMX structure API (dataflows, data structures, codelists)
+    abs-structure/
+      abs-structure-service.ts         # ABS SDMX structure API (dataflows, data structures, codelists)
       types.ts                          # Structure domain types
-    oecd-data/
-      oecd-data-service.ts              # OECD SDMX data API (observations, SDMX-JSON decoding)
+    abs-data/
+      abs-data-service.ts              # ABS SDMX data API (observations, SDMX-JSON decoding)
       types.ts                          # Data domain types
     canvas-accessor/
       canvas-accessor.ts                # DataCanvas instance accessor for tools
   mcp-server/
     tools/definitions/
-      list-agencies.tool.ts             # oecd_list_agencies
-      search-datasets.tool.ts           # oecd_search_datasets
-      get-dataset-info.tool.ts          # oecd_get_dataset_info
-      get-dimension-values.tool.ts      # oecd_get_dimension_values
-      query-dataset.tool.ts             # oecd_query_dataset (with DataCanvas spillover)
-      dataframe-describe.tool.ts        # oecd_dataframe_describe
-      dataframe-query.tool.ts           # oecd_dataframe_query
+      list-agencies.tool.ts             # abs_list_agencies
+      search-datasets.tool.ts           # abs_search_datasets
+      get-dataset-info.tool.ts          # abs_get_dataset_info
+      get-dimension-values.tool.ts      # abs_get_dimension_values
+      query-dataset.tool.ts             # abs_query_dataset (with DataCanvas spillover)
+      dataframe-describe.tool.ts        # abs_dataframe_describe
+      dataframe-query.tool.ts           # abs_dataframe_query
     resources/definitions/
-      dataflow.resource.ts              # oecd://dataflow/{agency_id}/{flow_id}
+      dataflow.resource.ts              # abs://dataflow/{agency_id}/{flow_id}
 ```
 
 ---
@@ -368,7 +368,7 @@ import { getMyService } from '@/services/my-domain/my-service.js';
 - [ ] If wrapping external API: tests include at least one sparse payload case with omitted upstream fields
 - [ ] Registered in `createApp()` arrays (directly or via barrel exports)
 - [ ] Tests use `createMockContext()` from `@cyanheads/mcp-ts-core/testing`
-- [ ] `.codex-plugin/plugin.json` populated — `name`, `version`, `description`, `repository`, `license` from `package.json`; `interface.displayName` = unscoped package name (`oecd-mcp-server`, not the `@cyanheads/` scope); `interface.shortDescription` from `package.json` description
+- [ ] `.codex-plugin/plugin.json` populated — `name`, `version`, `description`, `repository`, `license` from `package.json`; `interface.displayName` = unscoped package name (`abs-mcp-server`, not the `@cyanheads/` scope); `interface.shortDescription` from `package.json` description
 - [ ] `.codex-plugin/mcp.json` updated — server name key matches `package.json` name; env vars added for any required API keys
 - [ ] `.claude-plugin/plugin.json` populated — `name`, `version`, `description`, `repository`, `license` from `package.json`; inline `mcpServers` entry with server name key, env vars for any required API keys
 - [ ] `npm run devcheck` passes

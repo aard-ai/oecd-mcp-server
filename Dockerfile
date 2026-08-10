@@ -43,11 +43,11 @@ ENV NODE_ENV=production
 
 # OCI image metadata (https://github.com/opencontainers/image-spec/blob/main/annotations.md)
 ARG APP_VERSION
-LABEL org.opencontainers.image.title="@cyanheads/oecd-mcp-server"
-LABEL org.opencontainers.image.description="Search and query 1,500+ OECD statistical datasets via SDMX. Keyless."
+LABEL org.opencontainers.image.title="@aard-ai/abs-mcp-server"
+LABEL org.opencontainers.image.description="Search and query 1,200+ Australian Bureau of Statistics datasets via SDMX. Keyless."
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 LABEL org.opencontainers.image.version="${APP_VERSION}"
-LABEL org.opencontainers.image.source="https://github.com/cyanheads/oecd-mcp-server"
+LABEL org.opencontainers.image.source="https://github.com/aard-ai/oecd-mcp-server"
 
 # Copy dependency manifests
 COPY package.json bun.lock ./
@@ -81,7 +81,7 @@ COPY --from=build /usr/src/app/dist ./dist
 # We will use this existing user for enhanced security.
 
 # Create and set permissions for the log directory, assigning ownership to the 'bun' user.
-RUN mkdir -p /var/log/oecd-mcp-server && chown -R bun:bun /var/log/oecd-mcp-server
+RUN mkdir -p /var/log/abs-mcp-server && chown -R bun:bun /var/log/abs-mcp-server
 
 # Writable data dirs for on-disk SQLite stores (catalog index / observations
 # mirror), owned by the runtime user. Mount a volume over either in production.
@@ -102,7 +102,7 @@ ENV MCP_HTTP_HOST="0.0.0.0"
 ENV MCP_TRANSPORT_TYPE="http"
 ENV MCP_SESSION_MODE="stateless"
 ENV MCP_LOG_LEVEL="info"
-ENV LOGS_DIR="/var/log/oecd-mcp-server"
+ENV LOGS_DIR="/var/log/abs-mcp-server"
 ENV MCP_FORCE_CONSOLE_LOGGING="true"
 
 # Expose the port the server listens on

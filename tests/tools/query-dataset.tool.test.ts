@@ -7,8 +7,8 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { createMockContext } from '@cyanheads/mcp-ts-core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { absQueryDataset } from '@/mcp-server/tools/definitions/query-dataset.tool.js';
-import { setCanvas } from '@/services/canvas-accessor/canvas-accessor.js';
 import { initDataService } from '@/services/abs-data/abs-data-service.js';
+import { setCanvas } from '@/services/canvas-accessor/canvas-accessor.js';
 
 const FAKE_BASE = 'https://fake.oecd.test';
 

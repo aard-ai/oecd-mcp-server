@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @fileoverview oecd-mcp-server MCP server entry point.
+ * @fileoverview abs-mcp-server MCP server entry point.
  * @module index
  */
 
@@ -13,8 +13,8 @@ import { initStructureService } from './services/abs-structure/abs-structure-ser
 import { setCanvas } from './services/canvas-accessor/canvas-accessor.js';
 
 await createApp({
-  name: 'oecd-mcp-server',
-  title: 'oecd-mcp-server',
+  name: 'abs-mcp-server',
+  title: 'abs-mcp-server',
   tools: allToolDefinitions,
   resources: allResourceDefinitions,
   prompts: allPromptDefinitions,

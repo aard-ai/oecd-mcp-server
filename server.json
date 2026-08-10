@@ -1,19 +1,19 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.cyanheads/oecd-mcp-server",
-  "description": "Search and query 1,500+ OECD statistical datasets via SDMX. Keyless.",
+  "name": "io.github.aard-ai/abs-mcp-server",
+  "description": "Search and query 1,200+ Australian Bureau of Statistics datasets via SDMX. Keyless.",
   "repository": {
-    "url": "https://github.com/cyanheads/oecd-mcp-server",
+    "url": "https://github.com/aard-ai/oecd-mcp-server",
     "source": "github"
   },
-  "version": "0.1.3",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
-      "identifier": "@cyanheads/oecd-mcp-server",
+      "identifier": "@aard-ai/abs-mcp-server",
       "runtimeHint": "bun",
-      "version": "0.1.3",
+      "version": "0.2.0",
       "packageArguments": [
         {
           "type": "positional",
@@ -40,9 +40,9 @@
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
-      "identifier": "@cyanheads/oecd-mcp-server",
+      "identifier": "@aard-ai/abs-mcp-server",
       "runtimeHint": "bun",
-      "version": "0.1.3",
+      "version": "0.2.0",
       "packageArguments": [
         {
           "type": "positional",
