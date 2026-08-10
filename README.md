@@ -1,3 +1,11 @@
+> [!WARNING]
+> **Research fork — not for data access.**
+>
+> `aard-ai/oecd-mcp-server` is a research clone of [`cyanheads/oecd-mcp-server`](https://github.com/cyanheads/oecd-mcp-server), kept for studying how
+> MCP servers behave when retargeted at other statistical agencies' SDMX endpoints. It is
+> not maintained, is not published to any package registry, and **must not be used as an
+> MCP server for data access**. For a working server, use the upstream project.
+
 <div align="center">
   <h1>@cyanheads/oecd-mcp-server</h1>
   <p><b>Search, explore, and query 1,500+ OECD statistical datasets (national accounts, employment, trade, PISA, health) via SDMX via MCP. STDIO or Streamable HTTP.</b>
