@@ -15,17 +15,19 @@ import type { AbsDataStructure } from '@/services/abs-structure/types.js';
 export const absDataflowResource = resource('abs://dataflow/{agency_id}/{flow_id}', {
   name: 'abs-dataflow',
   description:
-    'Dimension metadata for a single OECD dataflow — same content as abs_get_dataset_info. ' +
-    '{flow_id} is the combined {dsd_id}@{df_id} string with @ percent-encoded as %40 in the URI. ' +
-    'Example: abs://dataflow/OECD.SDD.NAD/DSD_NAAG%40DF_NAAG_I',
+    'Dimension metadata for a single ABS dataflow — same content as abs_get_dataset_info. ' +
+    'Example: abs://dataflow/ABS/ABS_ANNUAL_ERP_LGA2016',
   mimeType: 'application/json',
   params: z.object({
-    agency_id: z.string().describe('Agency identifier — e.g. OECD.SDD.NAD.'),
+    agency_id: z
+      .string()
+      .describe('Agency identifier. ABS publishes everything under the single agency "ABS".'),
     flow_id: z
       .string()
       .describe(
-        'Combined dsd_id@df_id URL-encoded — e.g. DSD_NAAG%40DF_NAAG_I. ' +
-          'The @ is percent-encoded as %40 in the URI.',
+        'Dataflow identifier — e.g. ABS_ANNUAL_ERP_LGA2016. ABS ids are plain, so no ' +
+          'encoding is needed. Legacy {dsd_id}@{df_id} ids are also accepted, with the @ ' +
+          'percent-encoded as %40.',
       ),
   }),
   output: z.object({
@@ -59,7 +61,11 @@ export const absDataflowResource = resource('abs://dataflow/{agency_id}/{flow_id
       ),
     non_production: z
       .boolean()
-      .describe('True if OECD flagged this dataflow as experimental or deprecated.'),
+      .describe(
+        'True when ABS tags the dataflow with its NonProductionDataflow annotation. ' +
+          'ABS applies this to almost its entire catalogue, so treat it as a metadata ' +
+          'marker rather than a signal that the data is unusable.',
+      ),
     source: z.literal('ABS').describe('Data source attribution — always "ABS".'),
   }),
 

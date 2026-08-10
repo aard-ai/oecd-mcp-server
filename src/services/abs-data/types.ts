@@ -1,5 +1,5 @@
 /**
- * @fileoverview Domain types for the OECD SDMX data API.
+ * @fileoverview Domain types for the ABS SDMX data API.
  * @module services/abs-data/types
  */
 
@@ -13,7 +13,7 @@ export interface DecodedRow {
   [dimension: string]: string | number | null;
 }
 
-/** Result of an OECD data query. */
+/** Result of an ABS data query. */
 export interface AbsDataResult {
   rowCount: number;
   rows: DecodedRow[];

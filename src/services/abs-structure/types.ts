@@ -1,17 +1,17 @@
 /**
- * @fileoverview Domain types for the OECD SDMX structure API.
+ * @fileoverview Domain types for the ABS SDMX structure API.
  * @module services/abs-structure/types
  */
 
-/** A single OECD dataflow entry from the structure API. */
+/** A single ABS dataflow entry from the structure API. */
 export interface AbsDataflow {
-  /** Agency identifier — e.g. `OECD.SDD.NAD`. */
+  /** Agency identifier — e.g. `ABS`. */
   agencyId: string;
   /** Datastructure identifier — e.g. `DSD_NAAG`. */
   dsdId: string;
   /** Dataflow identifier — e.g. `DF_NAAG_I`. */
   flowId: string;
-  /** Full flow reference: `{agencyID},{dsd_id}@{df_id}` — e.g. `OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I`. */
+  /** Full flow reference: `{agencyID},{dataflow_id}` — e.g. `ABS,ABS_ANNUAL_ERP_LGA2016`. */
   flowRef: string;
   /** Human-readable name. */
   name: string;
@@ -21,7 +21,7 @@ export interface AbsDataflow {
 
 /** A dimension of a datastructure. */
 export interface AbsDimension {
-  /** Codelist reference, if available — e.g. `OECD.SDD.NAD,CL_AREA`. */
+  /** Codelist reference, if available — e.g. `ABS,CL_SEX_ABS`. */
   codelistRef?: string | undefined;
   /** Dimension identifier — e.g. `REF_AREA`. */
   id: string;

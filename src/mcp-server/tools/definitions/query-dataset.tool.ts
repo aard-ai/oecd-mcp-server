@@ -1,15 +1,15 @@
 /**
- * @fileoverview abs_query_dataset — fetch observations from an OECD dataflow with DataCanvas spillover.
+ * @fileoverview abs_query_dataset — fetch observations from an ABS dataflow with DataCanvas spillover.
  * @module mcp-server/tools/definitions/query-dataset.tool
  */
 
 import { tool, z } from '@cyanheads/mcp-ts-core';
 import { spillover } from '@cyanheads/mcp-ts-core/canvas';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { getCanvas } from '@/services/canvas-accessor/canvas-accessor.js';
 import { getDataService } from '@/services/abs-data/abs-data-service.js';
 import type { AbsDataResult } from '@/services/abs-data/types.js';
 import { parseFlowRef } from '@/services/abs-structure/abs-structure-service.js';
+import { getCanvas } from '@/services/canvas-accessor/canvas-accessor.js';
 
 // Passthrough schema — dimension keys are dynamic per-dataflow and cannot be
 // enumerated at schema definition time. z.object({}).passthrough() forwards all
@@ -19,12 +19,12 @@ const DecodedRowSchema = z
   .passthrough()
   .describe(
     'Decoded observation row — dimension IDs as keys with human-readable labels, ' +
-      'plus "value" (numeric observation) and "source" ("OECD").',
+      'plus "value" (numeric observation) and "source" ("ABS").',
   );
 
 export const absQueryDataset = tool('abs_query_dataset', {
   description:
-    'Fetch observations from an OECD dataflow filtered by a dimension key and optional time range. ' +
+    'Fetch observations from an ABS dataflow filtered by a dimension key and optional time range. ' +
     'Returns decoded rows (one per observation) with dimension labels. ' +
     'Large multi-country time-series spill to a DataCanvas table — follow up with abs_dataframe_query. ' +
     'Call abs_get_dataset_info first to learn the dimension order for constructing the key.',
@@ -37,7 +37,7 @@ export const absQueryDataset = tool('abs_query_dataset', {
     flow_ref: z
       .string()
       .describe(
-        'Full flow reference — e.g. "OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I". Obtain from abs_search_datasets.',
+        'Full flow reference — e.g. "ABS,ABS_ANNUAL_ERP_LGA2016". Obtain from abs_search_datasets.',
       ),
     key: z
       .string()
@@ -112,12 +112,12 @@ export const absQueryDataset = tool('abs_query_dataset', {
       when: 'The flow_ref is not in the expected format.',
       recovery:
         'Obtain valid flow_ref values from abs_search_datasets. ' +
-        'Format: {agencyID},{dsd_id}@{df_id}.',
+        'Format: {agencyID},{dataflow_id}.',
     },
     {
       reason: 'dataflow_not_found',
       code: JsonRpcErrorCode.NotFound,
-      when: 'The flow_ref does not correspond to a known OECD dataflow.',
+      when: 'The flow_ref does not correspond to a known ABS dataflow.',
       recovery: 'Verify the flow_ref using abs_search_datasets before querying.',
     },
     {
@@ -148,7 +148,7 @@ export const absQueryDataset = tool('abs_query_dataset', {
       );
     }
 
-    ctx.log.info('Querying OECD dataset', {
+    ctx.log.info('Querying ABS dataset', {
       flowRef: input.flow_ref,
       key: input.key,
       startPeriod: input.start_period,
@@ -200,7 +200,7 @@ export const absQueryDataset = tool('abs_query_dataset', {
       );
     }
 
-    ctx.log.info('OECD data fetched', { rowCount: dataResult.rows.length });
+    ctx.log.info('ABS data fetched', { rowCount: dataResult.rows.length });
 
     // Try to spill to canvas if available and result is large
     const canvas = getCanvas();
@@ -257,7 +257,7 @@ export const absQueryDataset = tool('abs_query_dataset', {
         : '';
 
     const lines = [
-      `**OECD Dataset Query** — ${result.row_count} observations`,
+      `**ABS Dataset Query** — ${result.row_count} observations`,
       `Query: \`${result.query_flow_ref}\` key=\`${result.query_key}\`${periodRange}`,
       result.truncated && result.canvas_id
         ? `\n> Result truncated — full data on DataCanvas (canvas_id: \`${result.canvas_id}\`, table: \`${result.table_name}\`). ` +

@@ -1,5 +1,5 @@
 /**
- * @fileoverview OECD SDMX structure service — wraps dataflow, datastructure, and codelist endpoints.
+ * @fileoverview ABS SDMX structure service — wraps dataflow, datastructure, and codelist endpoints.
  * @module services/abs-structure/abs-structure-service
  */
 
@@ -15,9 +15,9 @@ import type {
 } from './types.js';
 
 const STRUCTURE_ACCEPT = 'application/vnd.sdmx.structure+json;version=1.0';
-// OECD's HTTP/2 endpoint requires Accept-Language to avoid HTTP 500 responses
-// when a structured Accept header is sent. Node.js fetch defaults to HTTP/2 and
-// omits Accept-Language; adding it explicitly fixes the server-side routing bug.
+// Forces English labels, and works around a .Stat Suite quirk: Node's fetch
+// omits Accept-Language, and some nodes (OECD's notably) answer HTTP 500 to a
+// structured Accept header without it. Harmless on ABS, which is English-only.
 const ACCEPT_LANGUAGE = 'en';
 
 /**
@@ -87,7 +87,7 @@ async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
       signal: combinedSignal,
     });
     if (!res.ok) {
-      throw serviceUnavailable(`OECD structure API returned HTTP ${res.status}`, {
+      throw serviceUnavailable(`ABS structure API returned HTTP ${res.status}`, {
         status: res.status,
       });
     }
@@ -99,7 +99,7 @@ async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
 
 let _instance: AbsStructureService | undefined;
 
-/** Service for fetching OECD SDMX structural metadata. */
+/** Service for fetching ABS SDMX structural metadata. */
 export class AbsStructureService {
   private readonly baseUrl: string;
 
@@ -120,7 +120,7 @@ export class AbsStructureService {
     const retryOpts = signal ? { maxRetries: 2, signal } : { maxRetries: 2 };
     const data = await withRetry(() => fetchJson(url, signal), retryOpts).catch((err: unknown) => {
       throw serviceUnavailable(
-        `Failed to fetch OECD dataflows${agencyId ? ` for agency ${agencyId}` : ''}`,
+        `Failed to fetch ABS dataflows${agencyId ? ` for agency ${agencyId}` : ''}`,
         {},
         { cause: err },
       );
@@ -143,7 +143,7 @@ export class AbsStructureService {
     const retryOpts = signal ? { maxRetries: 2, signal } : { maxRetries: 2 };
     const data = await withRetry(() => fetchJson(url, signal), retryOpts).catch((err: unknown) => {
       throw serviceUnavailable(
-        `Failed to fetch OECD datastructure for ${flowRef}`,
+        `Failed to fetch ABS datastructure for ${flowRef}`,
         {},
         { cause: err },
       );
@@ -174,7 +174,7 @@ export class AbsStructureService {
     const retryOpts = signal ? { maxRetries: 2, signal } : { maxRetries: 2 };
     const data = await withRetry(() => fetchJson(url, signal), retryOpts).catch((err: unknown) => {
       throw serviceUnavailable(
-        `Failed to fetch OECD codelist ${agencyId}/${codelistId}`,
+        `Failed to fetch ABS codelist ${agencyId}/${codelistId}`,
         {},
         { cause: err },
       );

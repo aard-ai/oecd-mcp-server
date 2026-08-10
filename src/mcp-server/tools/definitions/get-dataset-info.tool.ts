@@ -26,8 +26,8 @@ export const absGetDatasetInfo = tool('abs_get_dataset_info', {
     flow_ref: z
       .string()
       .describe(
-        'Full flow reference in the form {agencyID},{dsd_id}@{df_id} — ' +
-          'e.g. "OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I". Obtain from abs_search_datasets.',
+        'Full flow reference in the form {agencyID},{dataflow_id} — ' +
+          'e.g. "ABS,ABS_ANNUAL_ERP_LGA2016". Obtain from abs_search_datasets.',
       ),
   }),
   output: z.object({
@@ -69,17 +69,21 @@ export const absGetDatasetInfo = tool('abs_get_dataset_info', {
       ),
     non_production: z
       .boolean()
-      .describe('True if OECD flagged this dataflow as experimental or deprecated.'),
+      .describe(
+        'True when ABS tags the dataflow with its NonProductionDataflow annotation. ' +
+          'ABS applies this to almost its entire catalogue, so treat it as a metadata ' +
+          'marker rather than a signal that the data is unusable.',
+      ),
     source: z.literal('ABS').describe('Data source attribution — always "ABS".'),
   }),
   errors: [
     {
       reason: 'invalid_flow_ref',
       code: JsonRpcErrorCode.ValidationError,
-      when: 'The flow_ref parameter does not match the expected {agencyID},{dsd_id}@{df_id} format.',
+      when: 'The flow_ref parameter does not match the expected {agencyID},{dataflow_id} format.',
       recovery:
         'Obtain valid flow_ref values from abs_search_datasets. ' +
-        'The format is {agencyID},{dsd_id}@{df_id}, e.g. "OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I".',
+        'The format is {agencyID},{dataflow_id}, e.g. "ABS,ABS_ANNUAL_ERP_LGA2016".',
     },
     {
       reason: 'dataflow_not_found',
@@ -96,12 +100,12 @@ export const absGetDatasetInfo = tool('abs_get_dataset_info', {
     if (!parts) {
       throw ctx.fail(
         'invalid_flow_ref',
-        `flow_ref "${input.flow_ref}" is not in the expected {agencyID},{dsd_id}@{df_id} format`,
+        `flow_ref "${input.flow_ref}" is not in the expected {agencyID},{dataflow_id} format`,
         { ...ctx.recoveryFor('invalid_flow_ref') },
       );
     }
 
-    ctx.log.info('Fetching OECD datastructure', { flowRef: input.flow_ref });
+    ctx.log.info('Fetching ABS datastructure', { flowRef: input.flow_ref });
 
     let dsd: AbsDataStructure;
     try {

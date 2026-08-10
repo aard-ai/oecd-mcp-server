@@ -1,5 +1,5 @@
 /**
- * @fileoverview abs_search_datasets — search OECD dataflows by keyword or theme.
+ * @fileoverview abs_search_datasets — search ABS dataflows by keyword or theme.
  * @module mcp-server/tools/definitions/search-datasets.tool
  */
 
@@ -10,7 +10,9 @@ import type { AbsDataflow } from '@/services/abs-structure/types.js';
 
 export const absSearchDatasets = tool('abs_search_datasets', {
   description:
-    'Search OECD dataflows by keyword or theme. ' +
+    'Search Australian Bureau of Statistics dataflows by keyword or theme. ' +
+    'Every whitespace-separated term must appear as a case-insensitive substring of the ' +
+    'dataflow name; descriptions and codes are not searched, so prefer short general terms. ' +
     'Returns flow_ref identifiers, names, and agency IDs for use with abs_get_dataset_info.',
   annotations: {
     readOnlyHint: true,
@@ -21,14 +23,15 @@ export const absSearchDatasets = tool('abs_search_datasets', {
     query: z
       .string()
       .describe(
-        'Keyword or phrase to search for in dataflow names — e.g. "GDP", "employment", "education".',
+        'Keyword or phrase to search for in dataflow names — e.g. "CPI", "population", "labour force".',
       ),
     agency_id: z
       .string()
       .optional()
       .describe(
-        'Optional agency identifier to restrict the search scope — e.g. "OECD.SDD.NAD". ' +
-          'Obtain valid agency IDs from abs_list_agencies.',
+        'Optional agency identifier to restrict the search scope. ' +
+          'ABS publishes everything under the single agency "ABS", so this rarely narrows ' +
+          'anything and can be omitted.',
       ),
     limit: z
       .number()
@@ -46,15 +49,21 @@ export const absSearchDatasets = tool('abs_search_datasets', {
             flow_ref: z
               .string()
               .describe(
-                'Full flow reference in the form {agencyID},{dsd_id}@{df_id} — pass to abs_get_dataset_info or abs_query_dataset.',
+                'Full flow reference in the form {agencyID},{dataflow_id} — e.g. ' +
+                  '"ABS,ABS_ANNUAL_ERP_LGA2016". Pass verbatim to abs_get_dataset_info or ' +
+                  'abs_query_dataset; do not reformat it.',
               ),
-            agency_id: z.string().describe('Publishing agency identifier.'),
+            agency_id: z.string().describe('Publishing agency identifier — always "ABS".'),
             name: z.string().describe('Human-readable dataflow name.'),
             non_production: z
               .boolean()
-              .describe('True if flagged as experimental or deprecated by OECD.'),
+              .describe(
+                'True when ABS tags the dataflow with its NonProductionDataflow annotation. ' +
+                  'ABS applies this to almost its entire catalogue, so treat it as a metadata ' +
+                  'marker rather than a signal that the data is unusable.',
+              ),
           })
-          .describe('A matching OECD dataflow entry.'),
+          .describe('A matching ABS dataflow entry.'),
       )
       .describe('Matching dataflows, up to the requested limit.'),
     result_count: z
@@ -84,20 +93,20 @@ export const absSearchDatasets = tool('abs_search_datasets', {
       code: JsonRpcErrorCode.NotFound,
       when: 'No dataflows matched the search query.',
       recovery:
-        'Try broader search terms or use abs_list_agencies to discover agency IDs, ' +
-        'then search within a specific agency.',
+        'Drop a term and retry — matching is substring-based over dataflow names only, ' +
+        'so shorter and more general terms match more.',
     },
     {
       reason: 'upstream_error',
       code: JsonRpcErrorCode.ServiceUnavailable,
-      when: 'The OECD structure API fetch failed after retries.',
-      recovery: 'The OECD API may be temporarily unavailable. Retry in a few minutes.',
+      when: 'The ABS structure API fetch failed after retries.',
+      recovery: 'The ABS API may be temporarily unavailable. Retry in a few minutes.',
       retryable: true,
     },
   ],
 
   async handler(input, ctx) {
-    ctx.log.info('Searching OECD dataflows', {
+    ctx.log.info('Searching ABS dataflows', {
       query: input.query,
       agencyId: input.agency_id,
       limit: input.limit,
@@ -112,7 +121,7 @@ export const absSearchDatasets = tool('abs_search_datasets', {
     } catch (err) {
       throw ctx.fail(
         'upstream_error',
-        'Failed to fetch OECD dataflows',
+        'Failed to fetch ABS dataflows',
         { ...ctx.recoveryFor('upstream_error') },
         { cause: err as Error },
       );
@@ -163,7 +172,7 @@ export const absSearchDatasets = tool('abs_search_datasets', {
 
   format: (result) => {
     const lines = [
-      `**OECD Dataflow Search** — ${result.result_count} results` +
+      `**ABS Dataflow Search** — ${result.result_count} results` +
         (result.total_matches > result.result_count
           ? ` (${result.total_matches} total matches, showing first ${result.result_count})`
           : ''),

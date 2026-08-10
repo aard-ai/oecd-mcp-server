@@ -1,5 +1,5 @@
 /**
- * @fileoverview OECD SDMX data service — wraps the observations endpoint and decodes SDMX-JSON v2.
+ * @fileoverview ABS SDMX data service — wraps the observations endpoint and decodes SDMX-JSON v2.
  * @module services/abs-data/abs-data-service
  */
 
@@ -16,12 +16,12 @@ import { parseFlowRef } from '@/services/abs-structure/abs-structure-service.js'
  */
 const SDMX_KEY_SAFE = /^[A-Za-z0-9._+%-]*$/;
 
-import type { DecodedRow, AbsDataResult } from './types.js';
+import type { AbsDataResult, DecodedRow } from './types.js';
 
 const DATA_ACCEPT = 'application/vnd.sdmx.data+json;version=2.0';
-// OECD's HTTP/2 endpoint requires Accept-Language to avoid HTTP 500 responses
-// when a structured Accept header is sent. Node.js fetch defaults to HTTP/2 and
-// omits Accept-Language; adding it explicitly fixes the server-side routing bug.
+// Forces English labels, and works around a .Stat Suite quirk: Node's fetch
+// omits Accept-Language, and some nodes (OECD's notably) answer HTTP 500 to a
+// structured Accept header without it. Harmless on ABS, which is English-only.
 const ACCEPT_LANGUAGE = 'en';
 
 async function fetchDataRaw(
@@ -54,7 +54,7 @@ async function fetchDataRaw(
 
 let _instance: AbsDataService | undefined;
 
-/** Service for fetching and decoding OECD SDMX observation data. */
+/** Service for fetching and decoding ABS SDMX observation data. */
 export class AbsDataService {
   private readonly baseUrl: string;
 
@@ -65,7 +65,7 @@ export class AbsDataService {
   /**
    * Fetch observations for a dataflow, decoding SDMX-JSON with AllDimensions mode.
    *
-   * @param flowRef - e.g. `OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I`
+   * @param flowRef - e.g. `ABS,ABS_ANNUAL_ERP_LGA2016`
    * @param key - dot-delimited dimension key, e.g. `A.USA.B1GQ..`
    * @param startPeriod - ISO date string or period code, e.g. `2010`
    * @param endPeriod - ISO date string or period code, e.g. `2023`
@@ -101,13 +101,23 @@ export class AbsDataService {
     const retryOpts = signal ? { maxRetries: 2, signal } : { maxRetries: 2 };
     const { status, body } = await withRetry(() => fetchDataRaw(url, signal), retryOpts).catch(
       (err: unknown) => {
-        throw serviceUnavailable(`Failed to fetch OECD data for ${flowRef}`, {}, { cause: err });
+        throw serviceUnavailable(`Failed to fetch ABS data for ${flowRef}`, {}, { cause: err });
       },
     );
 
-    // Handle known OECD error shapes (plain text bodies)
+    // .Stat Suite nodes answer 404 for two very different situations, both with
+    // a plain-text body: the dataflow is unknown, or the dataflow is fine and the
+    // key simply selected no observations. Only the first is an error.
+    //
+    // Verified live against ABS on 2026-08-11:
+    //   valid flow + unmatched key -> "NoRecordsFound"
+    //   unknown flow               -> "Could not find Dataflow and/or DSD related
+    //                                  with this data request"
+    // OECD spells the empty case "NoResultsFound", so both spellings are matched.
+    // Getting this wrong is costly: an empty result reported as "dataflow not
+    // found" sends the caller back to re-discover a flow ref that was correct.
     if (status === 404) {
-      if (body.includes('NoResultsFound') || body.includes('no result')) {
+      if (/no\s*(records?|results?)\s*found/i.test(body)) {
         return { rows: [], rowCount: 0, source: 'ABS' };
       }
       throw notFound(`Dataflow not found: ${flowRef}`, { flowRef, status });
@@ -116,7 +126,7 @@ export class AbsDataService {
       throw new Error('Invalid key or query parameter');
     }
     if (status >= 500) {
-      throw serviceUnavailable(`OECD data API returned HTTP ${status}`, { status });
+      throw serviceUnavailable(`ABS data API returned HTTP ${status}`, { status });
     }
 
     // Parse JSON
@@ -124,7 +134,7 @@ export class AbsDataService {
     try {
       parsed = JSON.parse(body);
     } catch {
-      throw serviceUnavailable('OECD data API returned non-JSON response', { status });
+      throw serviceUnavailable('ABS data API returned non-JSON response', { status });
     }
 
     return decodeObservations(parsed);

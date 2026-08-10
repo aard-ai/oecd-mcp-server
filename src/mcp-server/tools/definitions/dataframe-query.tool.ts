@@ -10,7 +10,7 @@ import { getCanvas } from '@/services/canvas-accessor/canvas-accessor.js';
 
 export const absDataframeQuery = tool('abs_dataframe_query', {
   description:
-    'Run a read-only SQL SELECT against OECD observation tables staged on a DataCanvas by abs_query_dataset. ' +
+    'Run a read-only SQL SELECT against ABS observation tables staged on a DataCanvas by abs_query_dataset. ' +
     'Call abs_dataframe_describe first to discover exact table and column names, then use this tool for aggregation, filtering, GROUP BY, JOIN, and window functions. ' +
     'Only available when CANVAS_PROVIDER_TYPE=duckdb is set.',
   annotations: {

@@ -1,5 +1,5 @@
 /**
- * @fileoverview abs_list_agencies — list OECD SDMX agencies and their dataflow counts.
+ * @fileoverview abs_list_agencies — list ABS SDMX agencies and their dataflow counts.
  * @module mcp-server/tools/definitions/list-agencies.tool
  */
 
@@ -10,7 +10,7 @@ import type { AbsDataflow } from '@/services/abs-structure/types.js';
 
 export const absListAgencies = tool('abs_list_agencies', {
   description:
-    'List OECD SDMX agencies and the number of dataflows each publishes. ' +
+    'List ABS SDMX agencies and the number of dataflows each publishes. ' +
     'Use to discover agency IDs before filtering abs_search_datasets by department.',
   annotations: {
     readOnlyHint: true,
@@ -23,7 +23,11 @@ export const absListAgencies = tool('abs_list_agencies', {
       .array(
         z
           .object({
-            agency_id: z.string().describe('Agency identifier — e.g. OECD.SDD.NAD.'),
+            agency_id: z
+              .string()
+              .describe(
+                'Agency identifier. ABS publishes everything under the single agency "ABS".',
+              ),
             dataflow_count: z.number().describe('Number of dataflows published by this agency.'),
           })
           .describe('An agency and its dataflow count.'),
@@ -37,21 +41,21 @@ export const absListAgencies = tool('abs_list_agencies', {
     {
       reason: 'upstream_error',
       code: JsonRpcErrorCode.ServiceUnavailable,
-      when: 'The OECD structure API fetch failed after retries.',
-      recovery: 'The OECD API may be temporarily unavailable. Retry in a few minutes.',
+      when: 'The ABS structure API fetch failed after retries.',
+      recovery: 'The ABS API may be temporarily unavailable. Retry in a few minutes.',
       retryable: true,
     },
   ],
 
   async handler(_input, ctx) {
-    ctx.log.info('Fetching all OECD dataflows to tally agencies');
+    ctx.log.info('Fetching all ABS dataflows to tally agencies');
     let dataflows: AbsDataflow[];
     try {
       dataflows = await getStructureService().fetchDataflows(undefined, ctx.signal);
     } catch (err) {
       throw ctx.fail(
         'upstream_error',
-        'Failed to fetch OECD dataflows',
+        'Failed to fetch ABS dataflows',
         { ...ctx.recoveryFor('upstream_error') },
         { cause: err as Error },
       );
@@ -82,7 +86,7 @@ export const absListAgencies = tool('abs_list_agencies', {
 
   format: (result) => {
     const lines = [
-      `**OECD Agencies** (${result.total_agencies} agencies, ${result.total_dataflows} total dataflows)`,
+      `**ABS Agencies** (${result.total_agencies} agencies, ${result.total_dataflows} total dataflows)`,
       '',
       '| Agency | Dataflows |',
       '|--------|-----------|',

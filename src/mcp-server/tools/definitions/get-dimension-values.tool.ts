@@ -26,7 +26,7 @@ export const absGetDimensionValues = tool('abs_get_dimension_values', {
     flow_ref: z
       .string()
       .describe(
-        'Full flow reference — e.g. "OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I". Obtain from abs_search_datasets.',
+        'Full flow reference — e.g. "ABS,ABS_ANNUAL_ERP_LGA2016". Obtain from abs_search_datasets.',
       ),
     dimension_id: z
       .string()

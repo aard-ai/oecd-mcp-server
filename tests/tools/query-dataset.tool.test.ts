@@ -259,40 +259,40 @@ describe('absQueryDataset', () => {
 
   it('formats inline result with observation table and query echo', () => {
     const output = {
-      rows: [{ FREQ: 'Annual', REF_AREA: 'United States', value: 26054.614, source: 'OECD' }],
+      rows: [{ MEASURE: 'ERP', LGA_2016: 'Australia', value: 24190907, source: 'ABS' }],
       row_count: 1,
-      query_flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
-      query_key: 'A.USA..',
-      query_start_period: '2020',
-      query_end_period: '2022',
-      source: 'OECD' as const,
+      query_flow_ref: 'ABS,ABS_ANNUAL_ERP_LGA2016',
+      query_key: 'ERP.3.TT.0.A',
+      query_start_period: '2015',
+      query_end_period: '2016',
+      source: 'ABS' as const,
     };
     const blocks = absQueryDataset.format!(output);
     const text = (blocks[0] as { text: string }).text;
-    expect(text).toContain('OECD Dataset Query');
+    expect(text).toContain('ABS Dataset Query');
     expect(text).toContain('1 observations');
-    expect(text).toContain('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
-    expect(text).toContain('A.USA..');
-    expect(text).toContain('FREQ');
-    expect(text).toContain('Source: OECD');
+    expect(text).toContain('ABS,ABS_ANNUAL_ERP_LGA2016');
+    expect(text).toContain('ERP.3.TT.0.A');
+    expect(text).toContain('MEASURE');
+    expect(text).toContain('Source: ABS');
   });
 
   it('formats spilled result with canvas_id note and query echo', () => {
     const output = {
-      rows: [{ FREQ: 'Annual', value: 26054.614, source: 'OECD' }],
+      rows: [{ MEASURE: 'ERP', value: 24190907, source: 'ABS' }],
       row_count: 500,
-      query_flow_ref: 'OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I',
-      query_key: 'A.USA..',
+      query_flow_ref: 'ABS,ABS_ANNUAL_ERP_LGA2016',
+      query_key: 'ERP...A',
       canvas_id: 'canvas-001',
       table_name: 'spilled_abc',
       truncated: true as const,
-      source: 'OECD' as const,
+      source: 'ABS' as const,
     };
     const blocks = absQueryDataset.format!(output);
     const text = (blocks[0] as { text: string }).text;
     expect(text).toContain('canvas-001');
     expect(text).toContain('abs_dataframe_query');
     expect(text).toContain('500 observations');
-    expect(text).toContain('OECD.SDD.NAD,DSD_NAAG@DF_NAAG_I');
+    expect(text).toContain('ABS,ABS_ANNUAL_ERP_LGA2016');
   });
 });

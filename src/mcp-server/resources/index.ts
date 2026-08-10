@@ -1,5 +1,5 @@
 /**
- * @fileoverview Barrel export for all OECD MCP resource definitions.
+ * @fileoverview Barrel export for all ABS MCP resource definitions.
  * @module mcp-server/resources
  */
 
